@@ -56,3 +56,7 @@ Binary trees (`BinNode<T>`) work the same way, with one thing added: **the call 
 call goes on the stack with its node and its local variables, and leaves it with what it returns, so a
 student sees which call is running, which calls are waiting for it, and where a call on an empty child
 (`null`) lands. The tree is drawn by levels: each node's column is its place in an in-order walk.
+
+Stacks and queues (`Stack<T>`, `Queue<T>`) keep every item's identity while it moves: `temp.push(s.pop())`
+takes the same item out of one stack and puts it into another, so on screen it glides across. That makes
+the exams' favourite rule visible: whatever you take out to look at, you put back.

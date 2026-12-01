@@ -1,6 +1,6 @@
 import type { CodeLine } from '../engine/types'
 
-const KEYWORDS = /\b(public|static|int|while|if|else|return|new|null)\b/g
+const KEYWORDS = /\b(public|static|void|int|boolean|char|for|while|if|else|return|new|null|true|false)\b/g
 
 /** The Java code, with the line that runs now marked. */
 export function CodePanel({ lines, current }: { lines: CodeLine[]; current: string }) {

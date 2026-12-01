@@ -539,3 +539,74 @@ select:focus-visible {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* --- Stack and queue --- */
+
+.linear-view {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+}
+
+.stack-box {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.held-box {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.container-name {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.item {
+  transition: transform 0.4s ease;
+}
+
+.item rect {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+/* The item that just moved: a thick outline. */
+.item.moved rect {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.text-strip {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 24px;
+}
+
+.char {
+  min-width: 26px;
+  padding: 2px 4px;
+  text-align: center;
+  border-bottom: 3px solid transparent;
+}
+
+.char.done {
+  color: var(--muted);
+}
+
+/* The character being read now: underlined. */
+.char.current {
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
