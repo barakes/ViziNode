@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { type Example, loadShare } from '../api'
 import { ExploreView } from './ExploreView'
-import { StackExploreView } from './StackExploreView'
+import { QueueExploreView, StackExploreView } from './StackExploreView'
 import { TreeExploreView } from './TreeExploreView'
 
-type Structure = 'chain' | 'tree' | 'stack'
+type Structure = 'chain' | 'tree' | 'stack' | 'queue'
 
 /** Free play: first pick the structure, then play with it. A shared link (?s=code) opens its example. */
 export function FreePlay() {
@@ -32,12 +32,14 @@ export function FreePlay() {
         <button type="button" aria-pressed={structure === 'chain'} onClick={() => setStructure('chain')}>שרשרת</button>
         <button type="button" aria-pressed={structure === 'tree'} onClick={() => setStructure('tree')}>עץ בינארי</button>
         <button type="button" aria-pressed={structure === 'stack'} onClick={() => setStructure('stack')}>מחסנית</button>
+        <button type="button" aria-pressed={structure === 'queue'} onClick={() => setStructure('queue')}>תור</button>
       </nav>
       {loading && <p className="note">טוען את הדוגמה ששותפה... אם השרת ישן, זה יכול לקחת עד דקה.</p>}
       {failed && <p className="error" role="alert">לא הצלחנו לטעון את הדוגמה מהקישור.</p>}
       {structure === 'chain' && <ExploreView shared={shared?.structure !== 'tree' ? shared : undefined} />}
       {structure === 'tree' && <TreeExploreView shared={shared?.structure === 'tree' ? shared : undefined} />}
       {structure === 'stack' && <StackExploreView />}
+      {structure === 'queue' && <QueueExploreView />}
     </>
   )
 }

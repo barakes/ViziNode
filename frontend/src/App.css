@@ -610,3 +610,18 @@ select:focus-visible {
   border-bottom-color: var(--accent);
   font-weight: 700;
 }
+
+.container-name.start,
+.end-label.start {
+  text-anchor: start;
+}
+
+.end-label {
+  fill: var(--muted);
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.end-label.end {
+  text-anchor: end;
+}

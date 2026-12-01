@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import type { LinearSnapshot } from '../engine/linear/types'
 import type { usePlayer } from '../hooks/usePlayer'
 import { Controls } from './Controls'
@@ -8,9 +9,13 @@ interface Props {
   player: ReturnType<typeof usePlayer<LinearSnapshot>>
 }
 
-/** The stacks, the text being read (brackets), the explanation, the variables and the controls. */
+/** The stacks and queues, the text being read (brackets), the explanation, the variables and the controls. */
 export function LinearStage({ trace, player }: Props) {
   const snapshot = trace[Math.min(player.step, trace.length - 1)]
+  const queueSlots = useMemo(
+    () => Math.max(6, ...trace.flatMap((s) => s.containers.filter((c) => c.kind === 'queue').map((c) => c.items.length))),
+    [trace],
+  )
   const vars = Object.entries(snapshot.vars)
 
   return (
@@ -23,7 +28,7 @@ export function LinearStage({ trace, player }: Props) {
           {snapshot.text.chars.length === 0 && <span className="char done">(מחרוזת ריקה)</span>}
         </p>
       )}
-      <LinearView snapshot={snapshot} />
+      <LinearView snapshot={snapshot} queueSlots={queueSlots} />
       <p className="note" aria-live="polite">{snapshot.note}</p>
       {vars.length > 0 && (
         <p className="variables ltr">

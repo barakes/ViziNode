@@ -40,6 +40,10 @@ export interface LinearOperation {
   needsItems?: boolean
   /** The input is a text of brackets, not values. */
   textInput?: boolean
+  /** Two structures from the user (merging two queues). */
+  needsSecond?: boolean
+  /** Both must be sorted, smallest first (merging). */
+  needsSorted?: boolean
   code: Record<CodeStyle, CodeLine[]>
-  run: (values: number[], x: number, text: string) => LinearSnapshot[]
+  run: (values: number[], x: number, text: string, second?: number[]) => LinearSnapshot[]
 }

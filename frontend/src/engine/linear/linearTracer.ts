@@ -25,6 +25,31 @@ export class LinearTracer {
     this.containers.push({ name, kind: 'stack', items: values.map((v) => this.newItem(v)) })
   }
 
+  /** A new queue. values: what's in it at the start, head first. */
+  queue(name: string, values: ItemValue[] = []): void {
+    this.containers.push({ name, kind: 'queue', items: values.map((v) => this.newItem(v)) })
+  }
+
+  /** Into a queue: at the tail. */
+  insert(name: string, item: ItemId): void {
+    this.get(name).items.push(item)
+    this.moved = item
+  }
+
+  /** Out of a queue: from the head. */
+  remove(name: string): ItemId {
+    const item = this.get(name).items.shift()
+    if (item === undefined) throw new Error(`${name} is empty`)
+    this.moved = item
+    return item
+  }
+
+  head(name: string): ItemId {
+    const items = this.get(name).items
+    if (items.length === 0) throw new Error(`${name} is empty`)
+    return items[0]
+  }
+
   private get(name: string): Container {
     return this.containers.find((c) => c.name === name)!
   }
