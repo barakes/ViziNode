@@ -382,3 +382,133 @@ select:focus-visible {
   background: var(--bg);
   color: var(--text);
 }
+
+/* --- Binary tree --- */
+
+.tabs.structure button {
+  padding: 5px 14px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+.tabs.structure button[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.hint {
+  margin: -6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.tree-input {
+  width: 260px !important;
+}
+
+.tree-and-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.tree-and-stack > .chain-scroll {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.tree-view {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+}
+
+.tree-node circle {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+/* The call running now: a thick outline (and the label t next to it). */
+.tree-node.current circle {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+/* Calls waiting on the stack: a dashed outline. */
+.tree-node.waiting circle {
+  stroke-dasharray: 5 4;
+  stroke-width: 2.5;
+}
+
+.tree-t {
+  text-anchor: start;
+}
+
+.link.dashed {
+  stroke-dasharray: 4 4;
+}
+
+.null-text {
+  fill: var(--muted);
+  font-size: 14px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.print-order {
+  fill: var(--muted);
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+.call-stack {
+  flex: 0 1 240px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.call-stack h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.call-stack .empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.call-stack ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+}
+
+.frame {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 5px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+/* The call running now: on top, solid and bold. */
+.frame.current {
+  border: 2px solid var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.frame-return {
+  font-weight: 700;
+}

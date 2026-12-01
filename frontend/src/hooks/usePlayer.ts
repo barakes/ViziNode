@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Snapshot } from '../engine/types'
 
 /** Plays a run like a video: which step is shown, playing or not, and how fast. */
-export function usePlayer(trace: Snapshot[] | null) {
+export function usePlayer<T>(trace: T[] | null) {
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(900)

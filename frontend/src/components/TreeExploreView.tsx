@@ -1,0 +1,75 @@
+import { useState } from 'react'
+import { TREE_GROUPS, TREE_OPERATIONS } from '../engine/tree/treeOperations'
+import { parseTree } from '../engine/tree/treeParse'
+import type { TreeSnapshot } from '../engine/tree/types'
+import { usePlayer } from '../hooks/usePlayer'
+import { CodePanel } from './CodePanel'
+import { TreeStage } from './TreeStage'
+
+/** Free play on a binary tree: write its levels, pick a method, watch the recursion. */
+export function TreeExploreView() {
+  const [treeText, setTreeText] = useState('5, 3, 8, 1, 4, null, 9')
+  const [operationId, setOperationId] = useState(TREE_OPERATIONS[0].id)
+  const [xText, setXText] = useState('4')
+  const [trace, setTrace] = useState<TreeSnapshot[] | null>(null)
+  const [error, setError] = useState('')
+  const player = usePlayer(trace)
+  const operation = TREE_OPERATIONS.find((o) => o.id === operationId)!
+
+  function run() {
+    const levels = parseTree(treeText)
+    if (typeof levels === 'string') {
+      setError(levels)
+      return
+    }
+    if (operation.needsNodes && levels.length === 0) {
+      setError('הפעולה הזו צריכה עץ עם צומת אחד לפחות.')
+      return
+    }
+    const x = Number(xText)
+    if (operation.needsValue && (!Number.isInteger(x) || Math.abs(x) > 999)) {
+      setError('x צריך להיות מספר שלם, בין 999- ל־999.')
+      return
+    }
+    setError('')
+    setTrace(operation.run(levels, x))
+  }
+
+  return (
+    <>
+      <section className="setup" aria-label="הגדרות">
+        <label>
+          העץ, לפי רמות
+          <input className="ltr tree-input" value={treeText} onChange={(e) => setTreeText(e.target.value)} placeholder="5, 3, 8, null, 4" />
+        </label>
+        <label>
+          הפעולה
+          <select value={operationId} onChange={(e) => setOperationId(e.target.value)}>
+            {TREE_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.title}>
+                {TREE_OPERATIONS.filter((o) => o.group === group.id).map((o) => (
+                  <option key={o.id} value={o.id}>{o.title}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {operation.needsValue && (
+          <label className="x-field">
+            x
+            <input className="ltr" inputMode="numeric" value={xText} onChange={(e) => setXText(e.target.value)} />
+          </label>
+        )}
+        <button type="button" className="run" onClick={run}>הרצה</button>
+      </section>
+      <p className="hint">כותבים את העץ שורה אחרי שורה, משמאל לימין. null במקום שאין בו צומת.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {trace && (
+        <>
+          <TreeStage trace={trace} player={player} prints={operation.group === 'traverse'} />
+          <CodePanel lines={operation.code.unit4} current={trace[player.step]?.line ?? ''} />
+        </>
+      )}
+    </>
+  )
+}

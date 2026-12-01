@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExploreView } from './components/ExploreView'
+import { FreePlay } from './components/FreePlay'
 import { QuestionView } from './components/QuestionView'
 
 type Mode = 'explore' | 'questions'
@@ -19,7 +19,7 @@ function App() {
         <button type="button" aria-pressed={mode === 'questions'} onClick={() => setMode('questions')}>שאלות בסגנון מבחן</button>
       </nav>
 
-      {mode === 'explore' ? <ExploreView /> : <QuestionView />}
+      {mode === 'explore' ? <FreePlay /> : <QuestionView />}
     </main>
   )
 }

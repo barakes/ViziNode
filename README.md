@@ -51,3 +51,8 @@ Every operation (insert, delete, reverse...) runs for real on a small model of t
 and which line ran. The page only plays these snapshots back, so stepping backwards is free, and the
 engine is tested without a screen. The nodes keep their places while the arrows change, so a reversal
 shows exactly what students find hard: the arrows turning one by one.
+
+Binary trees (`BinNode<T>`) work the same way, with one thing added: **the call stack**. Every recursive
+call goes on the stack with its node and its local variables, and leaves it with what it returns, so a
+student sees which call is running, which calls are waiting for it, and where a call on an empty child
+(`null`) lands. The tree is drawn by levels: each node's column is its place in an in-order walk.

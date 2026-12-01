@@ -1,0 +1,119 @@
+import type { NodeId } from '../types'
+import type { Frame, TreeNode, TreeSnapshot } from './types'
+
+/**
+ * Runs a recursive method for real, on a model of the tree, and takes a picture after every line.
+ * Every call goes on the stack (enter) and leaves it (leave), so the picture shows the whole stack.
+ */
+export class TreeTracer {
+  private nodes = new Map<NodeId, TreeNode>()
+  private nextId = 1
+  readonly root: NodeId | null
+  readonly frames: Frame[] = []
+  readonly output: NodeId[] = []
+  readonly values: Record<string, number | string> = {}
+  readonly steps: TreeSnapshot[] = []
+
+  /** Builds the tree from its levels, left to right; null = no node there (as in parseTree). */
+  constructor(levels: (number | null)[]) {
+    if (levels.length === 0 || levels[0] === null) {
+      this.root = null
+      return
+    }
+    this.root = this.newNode(levels[0])
+    const waiting: NodeId[] = [this.root]
+    let i = 1
+    while (waiting.length > 0 && i < levels.length) {
+      const parent = this.nodes.get(waiting.shift()!)!
+      for (const side of ['left', 'right'] as const) {
+        const value = i < levels.length ? levels[i++] : null
+        if (value !== null && value !== undefined) {
+          parent[side] = this.newNode(value)
+          waiting.push(parent[side]!)
+        }
+      }
+    }
+  }
+
+  private newNode(value: number): NodeId {
+    const id = this.nextId++
+    this.nodes.set(id, { id, value, left: null, right: null })
+    return id
+  }
+
+  private node(id: NodeId | null): TreeNode {
+    if (id === null) throw new Error('t is null')
+    return this.nodes.get(id)!
+  }
+
+  getValue(id: NodeId | null): number {
+    return this.node(id).value
+  }
+
+  getLeft(id: NodeId | null): NodeId | null {
+    return this.node(id).left
+  }
+
+  getRight(id: NodeId | null): NodeId | null {
+    return this.node(id).right
+  }
+
+  hasLeft(id: NodeId | null): boolean {
+    return this.node(id).left !== null
+  }
+
+  hasRight(id: NodeId | null): boolean {
+    return this.node(id).right !== null
+  }
+
+  /** A new call goes on the stack. parent and side say whose child t is (for a call on null). */
+  enter(fn: string, node: NodeId | null, parent: NodeId | null = null, side: 'left' | 'right' | null = null): void {
+    this.frames.push({ fn, node, parent, side, locals: {} })
+  }
+
+  /** The call running now. */
+  get top(): Frame {
+    return this.frames[this.frames.length - 1]
+  }
+
+  /** The call returns: one picture with what it returns, then it leaves the stack. */
+  leave(line: string, note: string, returns?: string): void {
+    if (returns !== undefined) this.top.returns = returns
+    this.step(line, note)
+    this.frames.pop()
+  }
+
+  print(id: NodeId): void {
+    this.output.push(id)
+  }
+
+  /** Takes a picture of this moment. */
+  step(line: string, note: string): void {
+    this.steps.push({
+      nodes: [...this.nodes.values()].map((n) => ({ ...n })),
+      frames: this.frames.map((f) => ({ ...f, locals: { ...f.locals } })),
+      output: [...this.output],
+      values: { ...this.values },
+      line,
+      note,
+    })
+  }
+}
+
+/** Who stands where: each node's column is its place in an in-order walk, and its row is its depth. */
+export function treeLayout(snapshot: TreeSnapshot): Map<NodeId, { col: number; row: number }> {
+  const byId = new Map(snapshot.nodes.map((n) => [n.id, n]))
+  const children = new Set(snapshot.nodes.flatMap((n) => [n.left, n.right]).filter((c) => c !== null))
+  const root = snapshot.nodes.find((n) => !children.has(n.id))?.id ?? null
+  const places = new Map<NodeId, { col: number; row: number }>()
+  let col = 0
+  const walk = (id: NodeId | null, row: number) => {
+    if (id === null) return
+    const node = byId.get(id)!
+    walk(node.left, row + 1)
+    places.set(id, { col: col++, row })
+    walk(node.right, row + 1)
+  }
+  walk(root, 0)
+  return places
+}
