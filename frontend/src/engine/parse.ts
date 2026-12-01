@@ -8,3 +8,8 @@ export function parseChain(text: string): number[] | string {
   if (values.some((v) => !Number.isInteger(v) || Math.abs(v) > 999)) return 'רק מספרים שלמים, בין 999- ל־999.'
   return values
 }
+
+/** Is the chain sorted from small to big? (Equal neighbours are fine.) */
+export function isSorted(values: number[]): boolean {
+  return values.every((v, i) => i === 0 || values[i - 1] <= v)
+}

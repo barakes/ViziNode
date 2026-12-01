@@ -205,4 +205,110 @@ const reverse: Operation = {
   },
 }
 
-export const OPERATIONS: Operation[] = [insertFirst, insertLast, count, deleteValue, reverse]
+const insertSorted: Operation = {
+  id: 'insertSorted',
+  title: 'הכנסה לשרשרת ממוינת',
+  needsValue: true,
+  needsSorted: true,
+  code: {
+    unit4: [
+      { key: 'new', text: 'Node<Integer> n = new Node<>(x);' },
+      { key: 'first', text: 'if (lst == null || x <= lst.getValue()) {' },
+      { key: 'firstLink', text: '    n.setNext(lst);' },
+      { key: 'firstReturn', text: '    return n;' },
+      { key: 'firstClose', text: '}' },
+      { key: 'prev', text: 'Node<Integer> prev = lst;' },
+      { key: 'while', text: 'while (prev.hasNext() && prev.getNext().getValue() < x)' },
+      { key: 'move', text: '    prev = prev.getNext();' },
+      { key: 'link', text: 'n.setNext(prev.getNext());' },
+      { key: 'attach', text: 'prev.setNext(n);' },
+      { key: 'return', text: 'return lst;' },
+    ],
+  },
+  run(values, x) {
+    const t = new Tracer(values)
+    t.values.x = x
+    t.step('start', `השרשרת ממוינת מהקטן לגדול. נכניס את ${x} במקום שישמור על הסדר.`)
+    t.pointers.n = t.newNode(x)
+    t.step('new', `נוצר צומת חדש עם הערך ${x}. הוא עוד לא מחובר לשרשרת.`)
+    if (t.pointers.lst === null || x <= t.getValue(t.pointers.lst)) {
+      t.step('first', t.pointers.lst === null ? 'השרשרת ריקה: הצומת החדש יהיה כל השרשרת.' : `${x} לא גדול מהראשון (${t.getValue(t.pointers.lst)}): הוא נכנס בהתחלה.`)
+      t.setNext(t.pointers.n, t.pointers.lst)
+      t.step('firstLink', 'הצומת החדש מצביע לראש השרשרת הישן.')
+      t.pointers.lst = t.pointers.n
+      t.step('firstReturn', 'הפעולה מחזירה את n: הוא הראש החדש של השרשרת.')
+      return t.steps
+    }
+    t.step('first', `${x} גדול מהראשון (${t.getValue(t.pointers.lst)}): הוא לא נכנס בהתחלה.`)
+    t.pointers.prev = t.pointers.lst
+    t.step('prev', 'prev מתחיל בראש. מחפשים את הצומת האחרון שקטן מ־x, ובודקים תמיד את הצומת שאחריו.')
+    while (t.hasNext(t.pointers.prev) && t.getValue(t.getNext(t.pointers.prev)) < x) {
+      t.step('while', `אחרי prev בא ${t.getValue(t.getNext(t.pointers.prev))}, שקטן מ־${x}: ממשיכים.`)
+      t.pointers.prev = t.getNext(t.pointers.prev)
+      t.step('move', `prev עבר ל־${t.getValue(t.pointers.prev)}.`)
+    }
+    t.step('while', t.hasNext(t.pointers.prev)
+      ? `אחרי prev בא ${t.getValue(t.getNext(t.pointers.prev))}, שלא קטן מ־${x}: ${x} נכנס בדיוק כאן.`
+      : `prev הוא האחרון: ${x} הכי גדול ונכנס בסוף.`)
+    t.setNext(t.pointers.n, t.getNext(t.pointers.prev))
+    t.step('link', 'קודם הצומת החדש מצביע לצומת שאחרי prev. כך שום חלק מהשרשרת לא הולך לאיבוד.')
+    t.setNext(t.pointers.prev, t.pointers.n)
+    t.step('attach', `ורק עכשיו prev מצביע לצומת החדש. ${x} בתוך השרשרת, והסדר נשמר.`)
+    t.step('return', 'מחזירים את ראש השרשרת, שלא השתנה.')
+    return t.steps
+  },
+}
+
+const removeDuplicates: Operation = {
+  id: 'removeDuplicates',
+  title: 'מחיקת ערכים כפולים',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'prev', text: '    Node<Integer> prev = pos;' },
+      { key: 'inner', text: '    while (prev.hasNext()) {' },
+      { key: 'check', text: '        if (prev.getNext().getValue() == pos.getValue())' },
+      { key: 'skip', text: '            prev.setNext(prev.getNext().getNext());' },
+      { key: 'else', text: '        else' },
+      { key: 'move', text: '            prev = prev.getNext();' },
+      { key: 'innerClose', text: '    }' },
+      { key: 'next', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נשאיר מכל ערך רק את המופע הראשון שלו, ונמחק את כל החזרות.')
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש השרשרת. בכל סיבוב הוא הערך שמחפשים לו כפילויות.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: מחפשים את ${v} בהמשך השרשרת.`)
+      t.pointers.prev = t.pointers.pos
+      t.step('prev', 'prev מתחיל ב־pos, ובודק כל פעם את הצומת שאחריו.')
+      while (t.hasNext(t.pointers.prev)) {
+        const after = t.getValue(t.getNext(t.pointers.prev))
+        t.step('inner', `ל־prev יש צומת אחריו (${after}).`)
+        if (after === v) {
+          t.step('check', `אחרי prev בא ${after}, כמו pos: זו כפילות.`)
+          t.setNext(t.pointers.prev, t.getNext(t.getNext(t.pointers.prev)))
+          t.step('skip', `prev מדלג על הכפילות. prev לא זז, כי גם הצומת החדש שאחריו צריך בדיקה.`)
+        } else {
+          t.step('check', `אחרי prev בא ${after}, לא ${v}.`)
+          t.pointers.prev = t.getNext(t.pointers.prev)
+          t.step('move', `prev עבר ל־${after}.`)
+        }
+      }
+      t.step('inner', `prev הוא האחרון: אין יותר כפילויות של ${v}.`)
+      t.pointers.prev = null
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('next', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לערך הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', 'pos הוא null: סיימנו. כל ערך מופיע עכשיו פעם אחת בלבד.')
+    return t.steps
+  },
+}
+
+export const OPERATIONS: Operation[] = [insertFirst, insertLast, insertSorted, count, deleteValue, removeDuplicates, reverse]

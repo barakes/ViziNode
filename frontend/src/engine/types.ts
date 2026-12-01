@@ -39,6 +39,8 @@ export interface Operation {
   title: string
   /** Does it need a value from the user (the x in "insert x")? */
   needsValue: boolean
+  /** Does it only make sense on a chain sorted from small to big (sorted insert)? */
+  needsSorted?: boolean
   code: Record<CodeStyle, CodeLine[]>
   run: (values: number[], x: number) => Snapshot[]
 }

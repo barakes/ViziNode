@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { layoutOrder, unreachable } from './layout'
 import { OPERATIONS } from './operations'
+import { isSorted } from './parse'
 import { isCorrect, QUESTIONS } from './questions'
 import { chainValues } from './tracer'
 import type { Snapshot } from './types'
@@ -33,6 +34,21 @@ describe('the operations end with the right chain', () => {
     expect(finalChain(op('deleteValue').run([3, 7, 2], 3))).toEqual([7, 2])
     expect(finalChain(op('deleteValue').run([3, 7, 2], 9))).toEqual([3, 7, 2])
     expect(finalChain(op('deleteValue').run([], 9))).toEqual([])
+  })
+
+  it('insert into a sorted chain', () => {
+    expect(finalChain(op('insertSorted').run([2, 5, 9], 7))).toEqual([2, 5, 7, 9])
+    expect(finalChain(op('insertSorted').run([2, 5, 9], 1))).toEqual([1, 2, 5, 9])
+    expect(finalChain(op('insertSorted').run([2, 5, 9], 12))).toEqual([2, 5, 9, 12])
+    expect(finalChain(op('insertSorted').run([2, 5, 9], 5))).toEqual([2, 5, 5, 9])
+    expect(finalChain(op('insertSorted').run([], 7))).toEqual([7])
+  })
+
+  it('remove duplicates, keeping the first of each value', () => {
+    expect(finalChain(op('removeDuplicates').run([3, 7, 3, 3, 5, 7], 0))).toEqual([3, 7, 5])
+    expect(finalChain(op('removeDuplicates').run([1, 1], 0))).toEqual([1])
+    expect(finalChain(op('removeDuplicates').run([4, 8, 2], 0))).toEqual([4, 8, 2])
+    expect(finalChain(op('removeDuplicates').run([], 0))).toEqual([])
   })
 
   it('reverse', () => {
@@ -75,11 +91,31 @@ describe('layout', () => {
     expect(layoutOrder(trace).map((id) => byId.get(id))).toEqual([3, 7, 2])
   })
 
+  it('a node inserted into a sorted chain stands where it belongs', () => {
+    const trace = op('insertSorted').run([2, 5, 9], 7)
+    const byId = new Map(trace.at(-1)!.nodes.map((n) => [n.id, n.value]))
+    expect(layoutOrder(trace).map((id) => byId.get(id))).toEqual([2, 5, 7, 9])
+  })
+
+  it('removed duplicates are unreachable', () => {
+    const last = op('removeDuplicates').run([3, 7, 3, 7], 0).at(-1)!
+    const gone = [...unreachable(last)].map((id) => last.nodes.find((n) => n.id === id)!.value)
+    expect(gone.sort()).toEqual([3, 7])
+  })
+
   it('a deleted node is unreachable', () => {
     const trace = op('deleteValue').run([3, 7, 2], 7)
     const last = trace.at(-1)!
     const gone = [...unreachable(last)].map((id) => last.nodes.find((n) => n.id === id)!.value)
     expect(gone).toEqual([7])
+  })
+})
+
+describe('sorted input', () => {
+  it('knows a sorted chain', () => {
+    expect(isSorted([2, 5, 5, 9])).toBe(true)
+    expect(isSorted([])).toBe(true)
+    expect(isSorted([3, 7, 2])).toBe(false)
   })
 })
 

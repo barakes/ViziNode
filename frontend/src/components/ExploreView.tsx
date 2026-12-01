@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createShare, loadShare } from '../api'
 import { OPERATIONS } from '../engine/operations'
-import { parseChain } from '../engine/parse'
+import { isSorted, parseChain } from '../engine/parse'
 import type { Snapshot } from '../engine/types'
 import { usePlayer } from '../hooks/usePlayer'
 import { CodePanel } from './CodePanel'
@@ -67,6 +67,10 @@ export function ExploreView() {
     const values = parseChain(chainText)
     if (typeof values === 'string') {
       setError(values)
+      return
+    }
+    if (operation.needsSorted && !isSorted(values)) {
+      setError('הפעולה הזו עובדת על שרשרת ממוינת מהקטן לגדול, למשל: 2, 5, 9, 12')
       return
     }
     const x = Number(xText)
