@@ -13,6 +13,11 @@ export interface Snapshot {
   nodes: ChainNode[]
   /** Variables that point at nodes (lst, pos, prev, n...). null = points at nothing. */
   pointers: Record<string, NodeId | null>
+  /**
+   * References the picture doesn't show, but that keep nodes alive. In a question the method gets `lst`
+   * as a parameter, so when it moves `lst` forward the caller still holds the head: those nodes aren't garbage.
+   */
+  hidden: Record<string, NodeId | null>
   /** Plain variables (count, x...). */
   values: Record<string, number | string>
   /** Which line of the code runs now (its key, the same in every code style). */

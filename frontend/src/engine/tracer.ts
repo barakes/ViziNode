@@ -9,15 +9,20 @@ export class Tracer {
   private nextId = 1
   readonly pointers: Record<string, NodeId | null> = {}
   readonly values: Record<string, number | string> = {}
+  private readonly hidden: Record<string, NodeId | null> = {}
   readonly steps: Snapshot[] = []
 
-  /** Builds the starting chain and points `lst` at it. */
-  constructor(values: number[]) {
+  /**
+   * Builds the starting chain and points `lst` at it.
+   * callerKeepsHead: `lst` is a parameter (as in a question), so the caller still holds the head.
+   */
+  constructor(values: number[], options: { callerKeepsHead?: boolean } = {}) {
     let head: NodeId | null = null
     for (let i = values.length - 1; i >= 0; i--) {
       head = this.newNode(values[i], head)
     }
     this.pointers.lst = head
+    if (options.callerKeepsHead) this.hidden.caller = head
   }
 
   newNode(value: number, next: NodeId | null = null): NodeId {
@@ -55,6 +60,7 @@ export class Tracer {
     this.steps.push({
       nodes: [...this.nodes.values()].map((n) => ({ ...n })),
       pointers: { ...this.pointers },
+      hidden: { ...this.hidden },
       values: { ...this.values },
       line,
       note,

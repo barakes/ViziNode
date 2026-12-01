@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { layoutOrder, unreachable } from './layout'
 import { OPERATIONS } from './operations'
+import { isCorrect, QUESTIONS } from './questions'
 import { chainValues } from './tracer'
 import type { Snapshot } from './types'
 
@@ -79,5 +80,37 @@ describe('layout', () => {
     const last = trace.at(-1)!
     const gone = [...unreachable(last)].map((id) => last.nodes.find((n) => n.id === id)!.value)
     expect(gone).toEqual([7])
+  })
+})
+
+describe('the questions', () => {
+  for (const question of QUESTIONS) {
+    it(`${question.id}: the run agrees with the answer, and every step names a line of the code`, () => {
+      const trace = question.run()
+      const last = trace.at(-1)!
+      const keys = new Set(question.code.map((l) => l.key))
+      for (const step of trace) expect(keys.has(step.line), `no line "${step.line}"`).toBe(true)
+      if (question.kind === 'chain') {
+        expect(chainValues(last, last.hidden.caller ?? null)).toEqual(question.answer)
+      } else if (question.kind === 'returns') {
+        expect(last.note).toContain(String(question.answer))
+        expect(isCorrect(question, question.answer as number)).toBe(true)
+      } else {
+        expect((question.answer as number) < question.choices!.length).toBe(true)
+      }
+    })
+  }
+
+  it('a question never makes the chain look like garbage just because its own lst moved on', () => {
+    const trace = QUESTIONS.find((q) => q.id === 'count-rises')!.run()
+    expect(unreachable(trace.at(-1)!).size).toBe(0)
+  })
+
+  it('checks answers', () => {
+    const chain = QUESTIONS.find((q) => q.kind === 'chain')!
+    expect(isCorrect(chain, chain.answer as number[])).toBe(true)
+    expect(isCorrect(chain, [1, 2])).toBe(false)
+    const returns = QUESTIONS.find((q) => q.kind === 'returns')!
+    expect(isCorrect(returns, -1)).toBe(false)
   })
 })

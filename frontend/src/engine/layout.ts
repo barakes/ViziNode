@@ -43,7 +43,7 @@ export function layoutOrder(trace: Snapshot[]): NodeId[] {
 /** Nodes no variable can reach any more: in Java, the garbage collector will take them. */
 export function unreachable(snapshot: Snapshot): Set<NodeId> {
   const reached = new Set<NodeId>()
-  for (const start of Object.values(snapshot.pointers)) {
+  for (const start of [...Object.values(snapshot.pointers), ...Object.values(snapshot.hidden)]) {
     for (const id of chainIds(snapshot, start)) reached.add(id)
   }
   return new Set(snapshot.nodes.map((n) => n.id).filter((id) => !reached.has(id)))
