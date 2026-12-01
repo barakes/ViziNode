@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createShare, loadShare } from '../api'
-import { OPERATIONS } from '../engine/operations'
+import { OPERATION_GROUPS, OPERATIONS } from '../engine/operations'
 import { isSorted, parseChain } from '../engine/parse'
 import type { Snapshot } from '../engine/types'
 import { usePlayer } from '../hooks/usePlayer'
@@ -12,6 +12,7 @@ export function ExploreView() {
   const [chainText, setChainText] = useState('3, 7, 2, 7, 5')
   const [operationId, setOperationId] = useState(OPERATIONS[0].id)
   const [xText, setXText] = useState('4')
+  const [kText, setKText] = useState('1')
   const [trace, setTrace] = useState<Snapshot[] | null>(null)
   const [error, setError] = useState('')
   const [shareState, setShareState] = useState<'idle' | 'saving' | 'failed'>('idle')
@@ -33,7 +34,8 @@ export function ExploreView() {
         setOperationId(shared.id)
         setChainText(example.chain.join(', '))
         if (example.x !== null) setXText(String(example.x))
-        setTrace(shared.run(example.chain, example.x ?? 0))
+        if (example.k != null) setKText(String(example.k))
+        setTrace(shared.run(example.chain, example.x ?? 0, example.k ?? 0))
       })
       .catch(() => setError('לא הצלחנו לטעון את הדוגמה מהקישור.'))
       .finally(() => setLoadingShared(false))
@@ -44,7 +46,12 @@ export function ExploreView() {
     if (typeof values === 'string') return
     setShareState('saving')
     try {
-      const code = await createShare({ operationId, chain: values, x: operation.needsValue ? Number(xText) : null })
+      const code = await createShare({
+        operationId,
+        chain: values,
+        x: operation.needsValue ? Number(xText) : null,
+        k: operation.needsK ? Number(kText) : null,
+      })
       setShareLink(`${location.origin}${location.pathname}?s=${code}`)
       setShareState('idle')
       setCopied(false)
@@ -69,6 +76,10 @@ export function ExploreView() {
       setError(values)
       return
     }
+    if (operation.needsNodes && values.length === 0) {
+      setError('הפעולה הזו צריכה שרשרת עם צומת אחד לפחות.')
+      return
+    }
     if (operation.needsSorted && !isSorted(values)) {
       setError('הפעולה הזו עובדת על שרשרת ממוינת מהקטן לגדול, למשל: 2, 5, 9, 12')
       return
@@ -78,8 +89,13 @@ export function ExploreView() {
       setError('x צריך להיות מספר שלם, בין 999- ל־999.')
       return
     }
+    const k = Number(kText)
+    if (operation.needsK && (!Number.isInteger(k) || k < 0 || k > values.length)) {
+      setError(`k צריך להיות מקום בשרשרת: מספר שלם בין 0 ל־${values.length}. (0 = בהתחלה)`)
+      return
+    }
     setError('')
-    setTrace(operation.run(values, x))
+    setTrace(operation.run(values, x, k))
   }
 
   return (
@@ -92,8 +108,12 @@ export function ExploreView() {
         <label>
           הפעולה
           <select value={operationId} onChange={(e) => setOperationId(e.target.value)}>
-            {OPERATIONS.map((o) => (
-              <option key={o.id} value={o.id}>{o.title}</option>
+            {OPERATION_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.title}>
+                {OPERATIONS.filter((o) => o.group === group.id).map((o) => (
+                  <option key={o.id} value={o.id}>{o.title}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -101,6 +121,12 @@ export function ExploreView() {
           <label className="x-field">
             x
             <input className="ltr" inputMode="numeric" value={xText} onChange={(e) => setXText(e.target.value)} />
+          </label>
+        )}
+        {operation.needsK && (
+          <label className="x-field">
+            k
+            <input className="ltr" inputMode="numeric" value={kText} onChange={(e) => setKText(e.target.value)} />
           </label>
         )}
         <button type="button" className="run" onClick={run}>הרצה</button>

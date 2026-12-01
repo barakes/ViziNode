@@ -51,6 +51,10 @@ export class Tracer {
     return this.node(id).next !== null
   }
 
+  setValue(id: NodeId | null, value: number): void {
+    this.node(id).value = value
+  }
+
   setNext(id: NodeId | null, next: NodeId | null): void {
     this.node(id).next = next
   }

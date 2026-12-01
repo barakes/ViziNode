@@ -6,6 +6,8 @@ export interface Example {
   operationId: string
   chain: number[]
   x: number | null
+  /** A place in the chain, only for the operations that need one (insert after the k-th node). */
+  k?: number | null
 }
 
 /**

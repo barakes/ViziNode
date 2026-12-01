@@ -51,6 +51,60 @@ describe('the operations end with the right chain', () => {
     expect(finalChain(op('removeDuplicates').run([], 0))).toEqual([])
   })
 
+  it('insert after the k-th node', () => {
+    expect(finalChain(op('insertAt').run([3, 7, 2], 4, 0))).toEqual([4, 3, 7, 2])
+    expect(finalChain(op('insertAt').run([3, 7, 2], 4, 2))).toEqual([3, 7, 4, 2])
+    expect(finalChain(op('insertAt').run([3, 7, 2], 4, 3))).toEqual([3, 7, 2, 4])
+    expect(finalChain(op('insertAt').run([], 4, 0))).toEqual([4])
+  })
+
+  it('delete every match', () => {
+    expect(finalChain(op('deleteAll').run([7, 7, 3, 7, 2, 7], 7))).toEqual([3, 2])
+    expect(finalChain(op('deleteAll').run([7, 7], 7))).toEqual([])
+    expect(finalChain(op('deleteAll').run([3, 2], 7))).toEqual([3, 2])
+  })
+
+  it('delete the first and the last', () => {
+    expect(finalChain(op('deleteFirst').run([3, 7, 2], 0))).toEqual([7, 2])
+    expect(finalChain(op('deleteFirst').run([], 0))).toEqual([])
+    expect(finalChain(op('deleteLast').run([3, 7, 2], 0))).toEqual([3, 7])
+    expect(finalChain(op('deleteLast').run([3], 0))).toEqual([])
+    expect(finalChain(op('deleteLast').run([], 0))).toEqual([])
+  })
+
+  it('walks that return a value', () => {
+    expect(op('sum').run([3, -7, 2], 0).at(-1)!.values.sum).toBe(-2)
+    expect(op('countX').run([3, 7, 3, 3], 3).at(-1)!.values.count).toBe(3)
+    expect(op('contains').run([3, 7, 2], 7).at(-1)!.note).toContain('true')
+    expect(op('contains').run([3, 7, 2], 9).at(-1)!.note).toContain('false')
+    expect(op('max').run([-5, -2, -9], 0).at(-1)!.values.max).toBe(-2)
+    expect(op('isSorted').run([2, 5, 5, 9], 0).at(-1)!.note).toContain('true')
+    expect(op('isSorted').run([2, 9, 5], 0).at(-1)!.note).toContain('false')
+    expect(op('middle').run([1, 2, 3, 4, 5], 0).at(-1)!.note).toContain('3')
+    expect(op('middle').run([1, 2, 3, 4], 0).at(-1)!.note).toContain('2')
+    expect(op('middle').run([8], 0).at(-1)!.note).toContain('8')
+  })
+
+  it('copy makes new nodes and leaves the original alone', () => {
+    const last = op('copy').run([3, 7, 2], 0).at(-1)!
+    expect(chainValues(last, last.pointers.copy)).toEqual([3, 7, 2])
+    expect(chainValues(last, last.pointers.lst)).toEqual([3, 7, 2])
+    expect(last.nodes.length).toBe(6)
+  })
+
+  it('sort swaps values, not nodes', () => {
+    const trace = op('sort').run([5, 3, 9, 1, 3], 0)
+    expect(finalChain(trace)).toEqual([1, 3, 3, 5, 9])
+    expect(layoutOrder(trace)).toEqual(trace[0].nodes.map((n) => n.id).reverse())
+  })
+
+  it('split into evens and odds', () => {
+    const last = op('split').run([3, 4, -7, 8, 0, 5], 0).at(-1)!
+    expect(chainValues(last, last.pointers.evens)).toEqual([4, 8, 0])
+    expect(chainValues(last, last.pointers.odds)).toEqual([3, -7, 5])
+    expect(finalChain([last])).toEqual([3, 4, -7, 8, 0, 5])
+  })
+
   it('reverse', () => {
     expect(finalChain(op('reverse').run([3, 7, 2, 5], 0))).toEqual([5, 2, 7, 3])
     expect(finalChain(op('reverse').run([1], 0))).toEqual([1])
@@ -61,7 +115,7 @@ describe('the operations end with the right chain', () => {
 describe('every step makes sense on screen', () => {
   for (const operation of OPERATIONS) {
     it(`${operation.id}: starts with the chain as given, and every step names a line of its code`, () => {
-      const trace = operation.run([3, 7, 2], 4)
+      const trace = operation.run([3, 7, 2], 4, 1)
       expect(chainValues(trace[0], trace[0].pointers.lst)).toEqual([3, 7, 2])
       const keys = new Set(operation.code.unit4.map((l) => l.key))
       for (const step of trace.slice(1)) {
@@ -95,6 +149,12 @@ describe('layout', () => {
     const trace = op('insertSorted').run([2, 5, 9], 7)
     const byId = new Map(trace.at(-1)!.nodes.map((n) => [n.id, n.value]))
     expect(layoutOrder(trace).map((id) => byId.get(id))).toEqual([2, 5, 7, 9])
+  })
+
+  it('new chains stand after the original, one after the other', () => {
+    const trace = op('split').run([3, 4, 7, 8], 0)
+    const byId = new Map(trace.at(-1)!.nodes.map((n) => [n.id, n.value]))
+    expect(layoutOrder(trace).map((id) => byId.get(id))).toEqual([3, 4, 7, 8, 4, 8, 3, 7])
   })
 
   it('removed duplicates are unreachable', () => {

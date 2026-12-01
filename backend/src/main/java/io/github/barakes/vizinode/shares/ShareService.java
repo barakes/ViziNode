@@ -24,7 +24,8 @@ public class ShareService {
     private static final Pattern OPERATION_ID = Pattern.compile("[A-Za-z]{1,40}");
     private static final Pattern CODE = Pattern.compile("[A-Za-z0-9]{1,12}");
 
-    public record Example(String operationId, List<Integer> chain, Integer x) {
+    /** k is a place in the chain (insert after the k-th node), only for the operations that need one. */
+    public record Example(String operationId, List<Integer> chain, Integer x, Integer k) {
     }
 
     private final ShareRepository shares;
@@ -45,7 +46,7 @@ public class ShareService {
         do {
             code = newCode();
         } while (shares.existsById(code));
-        shares.save(new Share(code, example.operationId(), chain, example.x(), clock.instant()));
+        shares.save(new Share(code, example.operationId(), chain, example.x(), example.k(), clock.instant()));
         return code;
     }
 
@@ -57,7 +58,7 @@ public class ShareService {
         return shares.findById(code).map(share -> new Example(share.getOperationId(),
                 share.getChain().isEmpty() ? List.of()
                         : Arrays.stream(share.getChain().split(",")).map(Integer::valueOf).toList(),
-                share.getX()));
+                share.getX(), share.getK()));
     }
 
     private static void check(Example example) {
@@ -71,6 +72,9 @@ public class ShareService {
         }
         if (example.x() != null && Math.abs(example.x()) > MAX_VALUE) {
             throw new BadRequestException("x is between -999 and 999");
+        }
+        if (example.k() != null && (example.k() < 0 || example.k() > chain.size())) {
+            throw new BadRequestException("k is a place in the chain: between 0 and its length");
         }
     }
 

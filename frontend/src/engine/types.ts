@@ -34,13 +34,21 @@ export interface CodeLine {
   text: string
 }
 
+/** The groups the operations are listed under. */
+export type OperationGroup = 'insert' | 'delete' | 'walk' | 'reshape'
+
 export interface Operation {
   id: string
   title: string
+  group: OperationGroup
   /** Does it need a value from the user (the x in "insert x")? */
   needsValue: boolean
   /** Does it only make sense on a chain sorted from small to big (sorted insert)? */
   needsSorted?: boolean
+  /** Does it need a place in the chain (the k in "insert after the k-th node")? */
+  needsK?: boolean
+  /** Does it need at least one node (the biggest value, the middle)? */
+  needsNodes?: boolean
   code: Record<CodeStyle, CodeLine[]>
-  run: (values: number[], x: number) => Snapshot[]
+  run: (values: number[], x: number, k?: number) => Snapshot[]
 }

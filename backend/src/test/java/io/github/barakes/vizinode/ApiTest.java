@@ -131,14 +131,21 @@ class ApiTest {
         assertEquals(8, code.length());
         String body = mvc.perform(get("/api/shares/" + code))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertEquals("{\"operationId\":\"deleteValue\",\"chain\":[3,7,2],\"x\":7}", body);
+        assertEquals("{\"operationId\":\"deleteValue\",\"chain\":[3,7,2],\"x\":7,\"k\":null}", body);
     }
 
     @Test
     void anEmptyChainAndNoXAreFine() throws Exception {
         String code = share("{\"operationId\":\"count\",\"chain\":[]}");
         String body = mvc.perform(get("/api/shares/" + code)).andReturn().getResponse().getContentAsString();
-        assertEquals("{\"operationId\":\"count\",\"chain\":[],\"x\":null}", body);
+        assertEquals("{\"operationId\":\"count\",\"chain\":[],\"x\":null,\"k\":null}", body);
+    }
+
+    @Test
+    void aPlaceInTheChainComesBackToo() throws Exception {
+        String code = share("{\"operationId\":\"insertAt\",\"chain\":[3,7,2],\"x\":4,\"k\":2}");
+        String body = mvc.perform(get("/api/shares/" + code)).andReturn().getResponse().getContentAsString();
+        assertEquals("{\"operationId\":\"insertAt\",\"chain\":[3,7,2],\"x\":4,\"k\":2}", body);
     }
 
     @Test
@@ -156,6 +163,10 @@ class ApiTest {
         mvc.perform(json(post("/api/shares"), "{\"operationId\":\"drop table\",\"chain\":[1]}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(json(post("/api/shares"), "{\"operationId\":\"insertFirst\",\"chain\":[1],\"x\":5000}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(post("/api/shares"), "{\"operationId\":\"insertAt\",\"chain\":[1,2],\"x\":5,\"k\":3}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(post("/api/shares"), "{\"operationId\":\"insertAt\",\"chain\":[1,2],\"x\":5,\"k\":-1}"))
                 .andExpect(status().isBadRequest());
         assertEquals(0, shares.count());
     }

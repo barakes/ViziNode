@@ -16,6 +16,7 @@ export function chainIds(snapshot: Snapshot, head: NodeId | null): NodeId[] {
  * Where each node stands, for the whole run. The nodes stay in place while the arrows change:
  * that's what makes a reversal visible. The starting chain keeps its order, and a new node is put
  * where it ends up (a node inserted first stands first from the moment it's created).
+ * New nodes outside the chain (a copy, a split) stand after it, one new chain after the other.
  */
 export function layoutOrder(trace: Snapshot[]): NodeId[] {
   const first = trace[0]
@@ -23,6 +24,10 @@ export function layoutOrder(trace: Snapshot[]): NodeId[] {
   const order = chainIds(first, first.pointers.lst)
   const finalOrder = chainIds(last, last.pointers.lst)
   const everyId = [...new Set(trace.flatMap((s) => s.nodes.map((n) => n.id)))]
+  // Where the new chains stand: in the order their variables were made (evens before odds).
+  const newChains = [...new Set(Object.values(last.pointers).flatMap((head) => chainIds(last, head)))]
+  const rank = (id: NodeId) => (newChains.includes(id) ? newChains.indexOf(id) : newChains.length)
+  const outside: NodeId[] = []
   for (const id of everyId) {
     if (order.includes(id)) continue
     const at = finalOrder.indexOf(id)
@@ -35,9 +40,10 @@ export function layoutOrder(trace: Snapshot[]): NodeId[] {
         break
       }
     }
-    if (!placed) order.push(id)
+    if (!placed) outside.push(id)
   }
-  return order
+  outside.sort((a, b) => rank(a) - rank(b))
+  return [...order, ...outside]
 }
 
 /** Nodes no variable can reach any more: in Java, the garbage collector will take them. */

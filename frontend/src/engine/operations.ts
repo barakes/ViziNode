@@ -8,6 +8,7 @@ import type { Operation } from './types'
 const insertFirst: Operation = {
   id: 'insertFirst',
   title: 'הכנסה בהתחלה',
+  group: 'insert',
   needsValue: true,
   code: {
     unit4: [
@@ -33,6 +34,7 @@ const insertFirst: Operation = {
 const insertLast: Operation = {
   id: 'insertLast',
   title: 'הכנסה בסוף',
+  group: 'insert',
   needsValue: true,
   code: {
     unit4: [
@@ -76,6 +78,7 @@ const insertLast: Operation = {
 const count: Operation = {
   id: 'count',
   title: 'ספירת צמתים',
+  group: 'walk',
   needsValue: false,
   code: {
     unit4: [
@@ -111,6 +114,7 @@ const count: Operation = {
 const deleteValue: Operation = {
   id: 'deleteValue',
   title: 'מחיקת ערך (המופע הראשון)',
+  group: 'delete',
   needsValue: true,
   code: {
     unit4: [
@@ -166,6 +170,7 @@ const deleteValue: Operation = {
 const reverse: Operation = {
   id: 'reverse',
   title: 'היפוך השרשרת',
+  group: 'reshape',
   needsValue: false,
   code: {
     unit4: [
@@ -208,6 +213,7 @@ const reverse: Operation = {
 const insertSorted: Operation = {
   id: 'insertSorted',
   title: 'הכנסה לשרשרת ממוינת',
+  group: 'insert',
   needsValue: true,
   needsSorted: true,
   code: {
@@ -262,6 +268,7 @@ const insertSorted: Operation = {
 const removeDuplicates: Operation = {
   id: 'removeDuplicates',
   title: 'מחיקת ערכים כפולים',
+  group: 'delete',
   needsValue: false,
   code: {
     unit4: [
@@ -311,4 +318,628 @@ const removeDuplicates: Operation = {
   },
 }
 
-export const OPERATIONS: Operation[] = [insertFirst, insertLast, insertSorted, count, deleteValue, removeDuplicates, reverse]
+
+const insertAt: Operation = {
+  id: 'insertAt',
+  title: 'הכנסה אחרי המקום ה־k',
+  group: 'insert',
+  needsValue: true,
+  needsK: true,
+  code: {
+    unit4: [
+      { key: 'new', text: 'Node<Integer> n = new Node<>(x);' },
+      { key: 'zero', text: 'if (k == 0) {' },
+      { key: 'zeroLink', text: '    n.setNext(lst);' },
+      { key: 'zeroReturn', text: '    return n;' },
+      { key: 'zeroClose', text: '}' },
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'for', text: 'for (int i = 1; i < k; i++)' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'link', text: 'n.setNext(pos.getNext());' },
+      { key: 'attach', text: 'pos.setNext(n);' },
+      { key: 'return', text: 'return lst;' },
+    ],
+  },
+  run(values, x, k = 0) {
+    const t = new Tracer(values)
+    t.values.x = x
+    t.values.k = k
+    t.step('start', k === 0 ? `נכניס את ${x} בהתחלה (k = 0).` : `נכניס את ${x} אחרי הצומת ה־${k} בשרשרת.`)
+    t.pointers.n = t.newNode(x)
+    t.step('new', `נוצר צומת חדש עם הערך ${x}.`)
+    if (k === 0) {
+      t.step('zero', 'k הוא 0: הצומת החדש נכנס לפני כולם.')
+      t.setNext(t.pointers.n, t.pointers.lst)
+      t.step('zeroLink', 'הצומת החדש מצביע לראש השרשרת.')
+      t.pointers.lst = t.pointers.n
+      t.step('zeroReturn', 'הפעולה מחזירה את n: הוא הראש החדש.')
+      return t.steps
+    }
+    t.step('zero', `k הוא ${k}, לא 0.`)
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בצומת הראשון.')
+    for (let i = 1; i < k; i++) {
+      t.values.i = i
+      t.step('for', `i = ${i}, קטן מ־k: מתקדמים.`)
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', `pos עבר לצומת ה־${i + 1}: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.values.i = k
+    t.step('for', `pos עומד על הצומת ה־${k}. כאן מכניסים.`)
+    delete t.values.i
+    t.setNext(t.pointers.n, t.getNext(t.pointers.pos))
+    t.step('link', 'קודם הצומת החדש מצביע לצומת שאחרי pos, כדי ששום חלק לא ילך לאיבוד.')
+    t.setNext(t.pointers.pos, t.pointers.n)
+    t.step('attach', `ועכשיו pos מצביע לצומת החדש. ${x} בפנים.`)
+    t.step('return', 'מחזירים את ראש השרשרת.')
+    return t.steps
+  },
+}
+
+const deleteAll: Operation = {
+  id: 'deleteAll',
+  title: 'מחיקת כל המופעים של x',
+  group: 'delete',
+  needsValue: true,
+  code: {
+    unit4: [
+      { key: 'head', text: 'while (lst != null && lst.getValue() == x)' },
+      { key: 'headMove', text: '    lst = lst.getNext();' },
+      { key: 'empty', text: 'if (lst == null) return lst;' },
+      { key: 'prev', text: 'Node<Integer> prev = lst;' },
+      { key: 'while', text: 'while (prev.hasNext()) {' },
+      { key: 'check', text: '    if (prev.getNext().getValue() == x)' },
+      { key: 'skip', text: '        prev.setNext(prev.getNext().getNext());' },
+      { key: 'else', text: '    else' },
+      { key: 'move', text: '        prev = prev.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return lst;' },
+    ],
+  },
+  run(values, x) {
+    const t = new Tracer(values)
+    t.values.x = x
+    t.step('start', `נמחק כל צומת שהערך שלו ${x}.`)
+    while (t.pointers.lst !== null && t.getValue(t.pointers.lst) === x) {
+      t.step('head', `הראשון הוא ${x}: הראש צריך לזוז.`)
+      t.pointers.lst = t.getNext(t.pointers.lst)
+      t.step('headMove', 'lst עבר לצומת הבא. הראשון הישן כבר לא בשרשרת.')
+    }
+    t.step('head', t.pointers.lst === null ? 'השרשרת נגמרה.' : `הראשון הוא ${t.getValue(t.pointers.lst)}, לא ${x}: הראש נשאר.`)
+    if (t.pointers.lst === null) {
+      t.step('empty', 'השרשרת ריקה: מחזירים null.')
+      return t.steps
+    }
+    t.step('empty', 'השרשרת לא ריקה.')
+    t.pointers.prev = t.pointers.lst
+    t.step('prev', 'prev מתחיל בראש, ובודק תמיד את הצומת שאחריו.')
+    while (t.hasNext(t.pointers.prev)) {
+      const after = t.getValue(t.getNext(t.pointers.prev))
+      t.step('while', `ל־prev יש צומת אחריו (${after}).`)
+      if (after === x) {
+        t.step('check', `אחרי prev בא ${x}: מוחקים.`)
+        t.setNext(t.pointers.prev, t.getNext(t.getNext(t.pointers.prev)))
+        t.step('skip', `prev מדלג על ${x}. prev לא זז, כי גם הצומת החדש שאחריו צריך בדיקה.`)
+      } else {
+        t.step('check', `אחרי prev בא ${after}, לא ${x}.`)
+        t.pointers.prev = t.getNext(t.pointers.prev)
+        t.step('move', `prev עבר ל־${after}.`)
+      }
+    }
+    t.step('while', 'prev הוא האחרון: עברנו על כולם.')
+    t.step('return', `מחזירים את ראש השרשרת. אין בה יותר ${x}.`)
+    return t.steps
+  },
+}
+
+const deleteFirst: Operation = {
+  id: 'deleteFirst',
+  title: 'מחיקת הראשון',
+  group: 'delete',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'check', text: 'if (lst != null)' },
+      { key: 'head', text: '    lst = lst.getNext();' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נמחק את הצומת הראשון.')
+    if (t.pointers.lst === null) {
+      t.step('check', 'השרשרת ריקה: אין מה למחוק.')
+      return t.steps
+    }
+    t.step('check', 'השרשרת לא ריקה.')
+    t.pointers.lst = t.getNext(t.pointers.lst)
+    t.step('head', t.pointers.lst === null
+      ? 'lst הוא עכשיו null: היה רק צומת אחד, והשרשרת ריקה.'
+      : 'lst עבר לצומת השני. אף אחד לא מצביע לראשון, אז הוא כבר לא בשרשרת.')
+    return t.steps
+  },
+}
+
+const deleteLast: Operation = {
+  id: 'deleteLast',
+  title: 'מחיקת האחרון',
+  group: 'delete',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'short', text: 'if (lst == null || !lst.hasNext())' },
+      { key: 'shortReturn', text: '    return null;' },
+      { key: 'prev', text: 'Node<Integer> prev = lst;' },
+      { key: 'while', text: 'while (prev.getNext().hasNext())' },
+      { key: 'move', text: '    prev = prev.getNext();' },
+      { key: 'cut', text: 'prev.setNext(null);' },
+      { key: 'return', text: 'return lst;' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נמחק את הצומת האחרון. בשביל זה צריך לעצור צומת אחד לפניו.')
+    if (t.pointers.lst === null || !t.hasNext(t.pointers.lst)) {
+      t.step('short', t.pointers.lst === null ? 'השרשרת ריקה.' : 'יש רק צומת אחד: הוא גם האחרון.')
+      t.pointers.lst = null
+      t.step('shortReturn', 'מחזירים null: השרשרת ריקה.')
+      return t.steps
+    }
+    t.step('short', 'יש לפחות שני צמתים.')
+    t.pointers.prev = t.pointers.lst
+    t.step('prev', 'prev מתחיל בראש.')
+    while (t.hasNext(t.getNext(t.pointers.prev))) {
+      t.step('while', `אחרי ${t.getValue(t.getNext(t.pointers.prev))} יש עוד צומת: prev עוד לא הלפני־אחרון.`)
+      t.pointers.prev = t.getNext(t.pointers.prev)
+      t.step('move', `prev עבר ל־${t.getValue(t.pointers.prev)}.`)
+    }
+    t.step('while', `אחרי ${t.getValue(t.getNext(t.pointers.prev))} אין כלום: הוא האחרון, ו־prev הוא הלפני־אחרון.`)
+    t.setNext(t.pointers.prev, null)
+    t.step('cut', 'prev מצביע עכשיו ל־null. האחרון נותק מהשרשרת.')
+    t.step('return', 'מחזירים את ראש השרשרת.')
+    return t.steps
+  },
+}
+
+const sum: Operation = {
+  id: 'sum',
+  title: 'סכום הערכים',
+  group: 'walk',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'init', text: 'int sum = 0;' },
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'add', text: '    sum += pos.getValue();' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return sum;' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נחבר את כל הערכים בשרשרת.')
+    t.values.sum = 0
+    t.step('init', 'sum מתחיל מ־0.')
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש השרשרת.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: מוסיפים את ${v}.`)
+      const before = t.values.sum as number
+      t.values.sum = before + v
+      t.step('add', `sum = ${before} + ${v} = ${t.values.sum}.`)
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לצומת הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', 'pos הוא null: הלולאה נגמרת.')
+    t.step('return', `הפעולה מחזירה ${t.values.sum}.`)
+    return t.steps
+  },
+}
+
+const countX: Operation = {
+  id: 'countX',
+  title: 'ספירת המופעים של x',
+  group: 'walk',
+  needsValue: true,
+  code: {
+    unit4: [
+      { key: 'init', text: 'int count = 0;' },
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'check', text: '    if (pos.getValue() == x)' },
+      { key: 'inc', text: '        count++;' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return count;' },
+    ],
+  },
+  run(values, x) {
+    const t = new Tracer(values)
+    t.values.x = x
+    t.step('start', `נספור כמה פעמים ${x} מופיע בשרשרת.`)
+    t.values.count = 0
+    t.step('init', 'count מתחיל מ־0.')
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש השרשרת.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: בודקים את ${v}.`)
+      if (v === x) {
+        t.step('check', `${v} שווה ל־x.`)
+        t.values.count = (t.values.count as number) + 1
+        t.step('inc', `count גדל ל־${t.values.count}.`)
+      } else {
+        t.step('check', `${v} לא שווה ל־x.`)
+      }
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לצומת הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', 'pos הוא null: הלולאה נגמרת.')
+    t.step('return', `הפעולה מחזירה ${t.values.count}.`)
+    return t.steps
+  },
+}
+
+const contains: Operation = {
+  id: 'contains',
+  title: 'חיפוש: האם x נמצא',
+  group: 'walk',
+  needsValue: true,
+  code: {
+    unit4: [
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'check', text: '    if (pos.getValue() == x)' },
+      { key: 'found', text: '        return true;' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return false;' },
+    ],
+  },
+  run(values, x) {
+    const t = new Tracer(values)
+    t.values.x = x
+    t.step('start', `נחפש את ${x} בשרשרת.`)
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש השרשרת.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: בודקים את ${v}.`)
+      if (v === x) {
+        t.step('check', `${v} שווה ל־x: מצאנו.`)
+        t.step('found', 'הפעולה מחזירה true, בלי להמשיך לשאר השרשרת.')
+        return t.steps
+      }
+      t.step('check', `${v} לא שווה ל־x.`)
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לצומת הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', 'pos הוא null: עברנו על כולם.')
+    t.step('return', `${x} לא נמצא: הפעולה מחזירה false.`)
+    return t.steps
+  },
+}
+
+const max: Operation = {
+  id: 'max',
+  title: 'הערך הגדול ביותר',
+  group: 'walk',
+  needsValue: false,
+  needsNodes: true,
+  code: {
+    unit4: [
+      { key: 'init', text: 'int max = lst.getValue();' },
+      { key: 'pos', text: 'Node<Integer> pos = lst.getNext();' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'check', text: '    if (pos.getValue() > max)' },
+      { key: 'update', text: '        max = pos.getValue();' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return max;' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נמצא את הערך הגדול ביותר.')
+    t.values.max = t.getValue(t.pointers.lst)
+    t.step('init', `max מתחיל בערך הראשון: ${t.values.max}. לא מ־0, כי כל הערכים יכולים להיות שליליים.`)
+    t.pointers.pos = t.getNext(t.pointers.lst)
+    t.step('pos', 'pos מתחיל בצומת השני: את הראשון כבר ספרנו.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: משווים את ${v} ל־max.`)
+      if (v > (t.values.max as number)) {
+        t.step('check', `${v} גדול מ־${t.values.max}.`)
+        t.values.max = v
+        t.step('update', `max הוא עכשיו ${v}.`)
+      } else {
+        t.step('check', `${v} לא גדול מ־${t.values.max}.`)
+      }
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לצומת הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', 'pos הוא null: הלולאה נגמרת.')
+    t.step('return', `הפעולה מחזירה ${t.values.max}.`)
+    return t.steps
+  },
+}
+
+const isSortedOp: Operation = {
+  id: 'isSorted',
+  title: 'האם השרשרת ממוינת',
+  group: 'walk',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'empty', text: 'if (lst == null) return true;' },
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos.hasNext()) {' },
+      { key: 'check', text: '    if (pos.getValue() > pos.getNext().getValue())' },
+      { key: 'no', text: '        return false;' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return true;' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נבדוק אם כל ערך קטן מהבא אחריו או שווה לו.')
+    if (t.pointers.lst === null) {
+      t.step('empty', 'שרשרת ריקה נחשבת ממוינת: הפעולה מחזירה true.')
+      return t.steps
+    }
+    t.step('empty', 'השרשרת לא ריקה.')
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש. כל פעם משווים אותו לצומת שאחריו.')
+    while (t.hasNext(t.pointers.pos)) {
+      const v = t.getValue(t.pointers.pos)
+      const after = t.getValue(t.getNext(t.pointers.pos))
+      t.step('while', `ל־${v} יש צומת אחריו: משווים.`)
+      if (v > after) {
+        t.step('check', `${v} גדול מ־${after}: הסדר נשבר.`)
+        t.step('no', 'הפעולה מחזירה false.')
+        return t.steps
+      }
+      t.step('check', `${v} לא גדול מ־${after}: בסדר.`)
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', `pos עבר ל־${after}.`)
+    }
+    t.step('while', 'pos הוא האחרון: כל הזוגות בסדר.')
+    t.step('return', 'הפעולה מחזירה true.')
+    return t.steps
+  },
+}
+
+const middle: Operation = {
+  id: 'middle',
+  title: 'הצומת האמצעי (צב וארנב)',
+  group: 'walk',
+  needsValue: false,
+  needsNodes: true,
+  code: {
+    unit4: [
+      { key: 'slow', text: 'Node<Integer> slow = lst;' },
+      { key: 'fast', text: 'Node<Integer> fast = lst;' },
+      { key: 'while', text: 'while (fast.hasNext() && fast.getNext().hasNext()) {' },
+      { key: 'moveSlow', text: '    slow = slow.getNext();' },
+      { key: 'moveFast', text: '    fast = fast.getNext().getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return slow.getValue();' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נמצא את האמצע במעבר אחד: slow זז צעד אחד, fast זז שני צעדים.')
+    t.pointers.slow = t.pointers.lst
+    t.step('slow', 'slow מתחיל בראש.')
+    t.pointers.fast = t.pointers.lst
+    t.step('fast', 'גם fast מתחיל בראש.')
+    while (t.hasNext(t.pointers.fast) && t.hasNext(t.getNext(t.pointers.fast))) {
+      t.step('while', 'ל־fast יש עוד שני צמתים קדימה: ממשיכים.')
+      t.pointers.slow = t.getNext(t.pointers.slow)
+      t.step('moveSlow', `slow זז צעד אחד, ל־${t.getValue(t.pointers.slow)}.`)
+      t.pointers.fast = t.getNext(t.getNext(t.pointers.fast))
+      t.step('moveFast', `fast זז שני צעדים, ל־${t.getValue(t.pointers.fast)}.`)
+    }
+    t.step('while', 'ל־fast אין שני צמתים קדימה: הוא בסוף, ו־slow באמצע (כי עבר חצי מהדרך).')
+    t.step('return', `הפעולה מחזירה ${t.getValue(t.pointers.slow)}. כשמספר הצמתים זוגי, זה הראשון משני האמצעיים.`)
+    return t.steps
+  },
+}
+
+const copy: Operation = {
+  id: 'copy',
+  title: 'העתקת השרשרת',
+  group: 'reshape',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'empty', text: 'if (lst == null) return null;' },
+      { key: 'first', text: 'Node<Integer> copy = new Node<>(lst.getValue());' },
+      { key: 'last', text: 'Node<Integer> last = copy;' },
+      { key: 'pos', text: 'Node<Integer> pos = lst.getNext();' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'new', text: '    Node<Integer> n = new Node<>(pos.getValue());' },
+      { key: 'link', text: '    last.setNext(n);' },
+      { key: 'moveLast', text: '    last = n;' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return copy;' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נבנה שרשרת חדשה עם אותם ערכים. המקורית לא משתנה.')
+    if (t.pointers.lst === null) {
+      t.step('empty', 'השרשרת ריקה: גם ההעתק ריק, מחזירים null.')
+      return t.steps
+    }
+    t.step('empty', 'השרשרת לא ריקה.')
+    t.pointers.copy = t.newNode(t.getValue(t.pointers.lst))
+    t.step('first', `נוצר הצומת הראשון של ההעתק, עם ${t.getValue(t.pointers.lst)}.`)
+    t.pointers.last = t.pointers.copy
+    t.step('last', 'last מצביע לסוף ההעתק, כדי שאפשר יהיה להוסיף בסוף בלי לעבור כל פעם מההתחלה.')
+    t.pointers.pos = t.getNext(t.pointers.lst)
+    t.step('pos', 'pos מתחיל בצומת השני של המקורית.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: מעתיקים את ${v}.`)
+      t.pointers.n = t.newNode(v)
+      t.step('new', `נוצר צומת חדש עם ${v}. זה צומת אחר, לא אותו צומת.`)
+      t.setNext(t.pointers.last, t.pointers.n)
+      t.step('link', 'הצומת האחרון בהעתק מצביע לצומת החדש.')
+      t.pointers.last = t.pointers.n
+      t.step('moveLast', 'last מתקדם לצומת החדש: הוא עכשיו הסוף.')
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לצומת הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', 'pos הוא null: העתקנו הכול.')
+    t.step('return', 'הפעולה מחזירה את copy: שרשרת חדשה, עם אותם ערכים באותו סדר.')
+    return t.steps
+  },
+}
+
+const sort: Operation = {
+  id: 'sort',
+  title: 'מיון השרשרת (מיון בחירה)',
+  group: 'reshape',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'min', text: '    Node<Integer> min = pos;' },
+      { key: 'p', text: '    Node<Integer> p = pos.getNext();' },
+      { key: 'inner', text: '    while (p != null) {' },
+      { key: 'check', text: '        if (p.getValue() < min.getValue())' },
+      { key: 'newMin', text: '            min = p;' },
+      { key: 'move', text: '        p = p.getNext();' },
+      { key: 'innerClose', text: '    }' },
+      { key: 'temp', text: '    int temp = pos.getValue();' },
+      { key: 'set1', text: '    pos.setValue(min.getValue());' },
+      { key: 'set2', text: '    min.setValue(temp);' },
+      { key: 'next', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נמיין מהקטן לגדול: בכל סיבוב מוצאים את הקטן ביותר בהמשך, ומחליפים ערכים. החצים לא זזים.')
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש. משמאל ל־pos הכול כבר ממוין.')
+    while (t.pointers.pos !== null) {
+      t.step('while', `pos לא null: מחפשים את הקטן ביותר מ־${t.getValue(t.pointers.pos)} והלאה.`)
+      t.pointers.min = t.pointers.pos
+      t.step('min', `בינתיים הקטן ביותר הוא ${t.getValue(t.pointers.min)}.`)
+      t.pointers.p = t.getNext(t.pointers.pos)
+      t.step('p', 'p עובר על כל מה שאחרי pos.')
+      while (t.pointers.p !== null) {
+        const v = t.getValue(t.pointers.p)
+        t.step('inner', `p לא null: משווים את ${v} לקטן ביותר.`)
+        if (v < t.getValue(t.pointers.min)) {
+          t.step('check', `${v} קטן מ־${t.getValue(t.pointers.min)}.`)
+          t.pointers.min = t.pointers.p
+          t.step('newMin', `min עובר ל־${v}.`)
+        } else {
+          t.step('check', `${v} לא קטן מ־${t.getValue(t.pointers.min)}.`)
+        }
+        t.pointers.p = t.getNext(t.pointers.p)
+        t.step('move', t.pointers.p === null ? 'p הגיע לסוף.' : `p עבר ל־${t.getValue(t.pointers.p)}.`)
+      }
+      t.step('inner', `p הוא null: הקטן ביותר הוא ${t.getValue(t.pointers.min)}.`)
+      t.pointers.p = null
+      t.values.temp = t.getValue(t.pointers.pos)
+      t.step('temp', `שומרים בצד את הערך של pos: ${t.values.temp}.`)
+      t.setValue(t.pointers.pos, t.getValue(t.pointers.min))
+      t.step('set1', `pos מקבל את הערך הקטן ביותר: ${t.getValue(t.pointers.pos)}.`)
+      t.setValue(t.pointers.min, t.values.temp as number)
+      t.step('set2', `min מקבל את הערך ששמרנו: ${t.values.temp}. הצמתים נשארו במקום, רק הערכים התחלפו.`)
+      delete t.values.temp
+      t.pointers.min = null
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('next', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos מתקדם. עד ${t.getValue(t.pointers.pos)} (לא כולל) הכול ממוין.`)
+    }
+    t.step('while', 'pos הוא null: השרשרת ממוינת.')
+    return t.steps
+  },
+}
+
+const split: Operation = {
+  id: 'split',
+  title: 'פיצול לזוגיים ואי־זוגיים',
+  group: 'reshape',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'initE', text: 'Node<Integer> evens = null, lastE = null;' },
+      { key: 'initO', text: 'Node<Integer> odds = null, lastO = null;' },
+      { key: 'pos', text: 'Node<Integer> pos = lst;' },
+      { key: 'while', text: 'while (pos != null) {' },
+      { key: 'new', text: '    Node<Integer> n = new Node<>(pos.getValue());' },
+      { key: 'check', text: '    if (pos.getValue() % 2 == 0) {' },
+      { key: 'evHead', text: '        if (evens == null) evens = n;' },
+      { key: 'evLink', text: '        else lastE.setNext(n);' },
+      { key: 'evLast', text: '        lastE = n;' },
+      { key: 'else', text: '    } else {' },
+      { key: 'odHead', text: '        if (odds == null) odds = n;' },
+      { key: 'odLink', text: '        else lastO.setNext(n);' },
+      { key: 'odLast', text: '        lastO = n;' },
+      { key: 'close1', text: '    }' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'close', text: '}' },
+    ],
+  },
+  run(values) {
+    const t = new Tracer(values)
+    t.step('start', 'נבנה שתי שרשראות חדשות: אחת של הזוגיים ואחת של האי־זוגיים. המקורית לא משתנה.')
+    t.pointers.evens = null
+    t.pointers.lastE = null
+    t.step('initE', 'evens הוא ראש שרשרת הזוגיים, ו־lastE הסוף שלה. בינתיים היא ריקה.')
+    t.pointers.odds = null
+    t.pointers.lastO = null
+    t.step('initO', 'אותו דבר לאי־זוגיים: odds הוא הראש, lastO הסוף.')
+    t.pointers.pos = t.pointers.lst
+    t.step('pos', 'pos מתחיל בראש המקורית.')
+    while (t.pointers.pos !== null) {
+      const v = t.getValue(t.pointers.pos)
+      t.step('while', `pos לא null: מעבירים עותק של ${v}.`)
+      t.pointers.n = t.newNode(v)
+      t.step('new', `נוצר צומת חדש עם ${v}.`)
+      const even = v % 2 === 0
+      const head = even ? 'evens' : 'odds'
+      const tail = even ? 'lastE' : 'lastO'
+      const [headLine, linkLine, lastLine] = even ? ['evHead', 'evLink', 'evLast'] : ['odHead', 'odLink', 'odLast']
+      t.step(even ? 'check' : 'else', even ? `${v} זוגי.` : `${v} אי־זוגי.`)
+      if (t.pointers[head] === null) {
+        t.pointers[head] = t.pointers.n
+        t.step(headLine, `${head} היה null: הצומת החדש הוא הראשון שם.`)
+      } else {
+        t.setNext(t.pointers[tail], t.pointers.n)
+        t.step(linkLine, `הסוף של ${head} מצביע לצומת החדש.`)
+      }
+      t.pointers[tail] = t.pointers.n
+      t.step(lastLine, `${tail} מתקדם לצומת החדש.`)
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', t.pointers.pos === null ? 'pos עבר אחרי האחרון: עכשיו הוא null.' : `pos עבר לצומת הבא: ${t.getValue(t.pointers.pos)}.`)
+    }
+    t.pointers.n = null
+    t.step('while', 'pos הוא null: כל ערך נמצא עכשיו באחת משתי השרשראות החדשות, לפי הסדר המקורי.')
+    return t.steps
+  },
+}
+
+export const OPERATION_GROUPS: { id: Operation['group']; title: string }[] = [
+  { id: 'insert', title: 'הכנסה' },
+  { id: 'delete', title: 'מחיקה' },
+  { id: 'walk', title: 'מעבר וחישוב' },
+  { id: 'reshape', title: 'שינוי מבנה' },
+]
+
+export const OPERATIONS: Operation[] = [
+  insertFirst, insertLast, insertSorted, insertAt,
+  deleteValue, deleteAll, deleteFirst, deleteLast, removeDuplicates,
+  count, sum, countX, contains, max, isSortedOp, middle,
+  reverse, copy, sort, split,
+]
