@@ -582,10 +582,108 @@ const isBst: TreeOperation = {
   },
 }
 
+// --- Changing the tree ---
+
+const mirror: TreeOperation = {
+  id: 'mirror',
+  title: 'מראה (החלפת שמאל וימין)',
+  group: 'reshape',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'sig', text: 'public static void mirror(BinNode<Integer> t) {' },
+      { key: 'base', text: '    if (t == null) return;' },
+      { key: 'temp', text: '    BinNode<Integer> temp = t.getLeft();' },
+      { key: 'setLeft', text: '    t.setLeft(t.getRight());' },
+      { key: 'setRight', text: '    t.setRight(temp);' },
+      { key: 'left', text: '    mirror(t.getLeft());' },
+      { key: 'right', text: '    mirror(t.getRight());' },
+      { key: 'end', text: '}' },
+    ],
+  },
+  run(levels) {
+    const t = new TreeTracer(levels)
+    const valueOf = (id: NodeId | null) => (id === null ? 'null' : String(t.getValue(id)))
+    const rec = (node: NodeId | null, parent: NodeId | null, side: Side | null) => {
+      t.enter('mirror', node, parent, side)
+      if (node === null) {
+        t.leave('base', 'עץ ריק: אין מה להחליף.')
+        return
+      }
+      const v = t.getValue(node)
+      t.step('base', `t הוא ${v}, לא null.`)
+      const temp = t.getLeft(node)
+      t.top.locals.temp = valueOf(temp)
+      t.step('temp', `שומרים בצד את הבן השמאלי (${valueOf(temp)}), כי מיד דורסים אותו.`)
+      t.setLeft(node, t.getRight(node))
+      t.step('setLeft', `הבן השמאלי של ${v} הוא עכשיו מה שהיה מימין (${valueOf(t.getLeft(node))}).`)
+      t.setRight(node, temp)
+      t.step('setRight', `והבן הימני הוא מה ששמרנו (${valueOf(temp)}). מתחת ל־${v} הצדדים התחלפו.`)
+      for (const s of ['left', 'right'] as const) {
+        const child = s === 'left' ? t.getLeft(node) : t.getRight(node)
+        t.step(s, `עכשיו הופכים גם את מה שמתחת לבן ה${SIDE_NAME[s].slice(1)} (${valueOf(child)}).`)
+        rec(child, node, s)
+        t.step(s, `חזרנו ל־${v}.`)
+      }
+      t.leave('end', `סיימנו עם ${v}: כל מה שמתחתיו הפוך.`)
+    }
+    t.step('sig', 'נהפוך את העץ כמו במראה: בכל צומת מחליפים בין הבן השמאלי לימני.')
+    rec(t.root, null, null)
+    t.step('end', 'העץ הפוך. במעבר תוכי הערכים ייצאו עכשיו בסדר הפוך.')
+    return t.steps
+  },
+}
+
+const copy: TreeOperation = {
+  id: 'copy',
+  title: 'העתקת העץ',
+  group: 'reshape',
+  needsValue: false,
+  code: {
+    unit4: [
+      { key: 'sig', text: 'public static BinNode<Integer> copy(BinNode<Integer> t) {' },
+      { key: 'base', text: '    if (t == null) return null;' },
+      { key: 'left', text: '    BinNode<Integer> left = copy(t.getLeft());' },
+      { key: 'right', text: '    BinNode<Integer> right = copy(t.getRight());' },
+      { key: 'return', text: '    return new BinNode<>(left, t.getValue(), right);' },
+      { key: 'end', text: '}' },
+    ],
+  },
+  run(levels) {
+    const t = new TreeTracer(levels)
+    const valueOf = (id: NodeId | null) => (id === null ? 'null' : `node(${t.getValue(id)})`)
+    const rec = (node: NodeId | null, parent: NodeId | null, side: Side | null): NodeId | null => {
+      t.enter('copy', node, parent, side)
+      if (node === null) {
+        t.leave('base', 'עותק של עץ ריק הוא עץ ריק: מחזירים null.', 'null')
+        return null
+      }
+      const v = t.getValue(node)
+      t.step('base', `t הוא ${v}, לא null.`)
+      const made: Record<Side, NodeId | null> = { left: null, right: null }
+      for (const s of ['left', 'right'] as const) {
+        const child = s === 'left' ? t.getLeft(node) : t.getRight(node)
+        t.step(s, `קודם מעתיקים את מה שמתחת לבן ה${SIDE_NAME[s].slice(1)} (${child === null ? 'null' : t.getValue(child)}).`)
+        made[s] = rec(child, node, s)
+        t.top.locals[s] = valueOf(made[s])
+        t.step(s, made[s] === null ? `חזרנו ל־${v}: אין שם כלום, ${s} = null.` : `חזרנו ל־${v}: העותק של הצד ה${SIDE_NAME[s].slice(1)} מוכן (מימין לעץ המקורי).`)
+      }
+      const created = t.newNode(v, made.left, made.right)
+      t.leave('return', `רק עכשיו, כשהעותקים של שני הצדדים מוכנים, יוצרים צומת חדש עם ${v} ומחברים אליו אותם.`, valueOf(created))
+      return created
+    }
+    t.step('sig', 'נבנה עץ חדש עם אותם ערכים. כל צומת חדש נוצר רק אחרי שהעותקים של הילדים שלו מוכנים.')
+    const root = rec(t.root, null, null)
+    t.step('end', root === null ? 'העץ ריק, אז גם העותק ריק.' : 'העותק מוכן: אותו מבנה ואותם ערכים, אבל כולם צמתים חדשים. שינוי בעותק לא ישנה את המקורי.')
+    return t.steps
+  },
+}
+
 export const TREE_GROUPS: { id: TreeOperationGroup; title: string }[] = [
   { id: 'traverse', title: 'מעברים' },
   { id: 'compute', title: 'חישוב (רקורסיה)' },
   { id: 'bst', title: 'עץ חיפוש בינארי' },
+  { id: 'reshape', title: 'שינוי העץ' },
 ]
 
 export const TREE_OPERATIONS: TreeOperation[] = [
@@ -598,4 +696,5 @@ export const TREE_OPERATIONS: TreeOperation[] = [
   bstEdge('bstMin', 'הערך הקטן ביותר בעץ חיפוש', 'min', 'left'),
   bstEdge('bstMax', 'הערך הגדול ביותר בעץ חיפוש', 'max', 'right'),
   isBst,
+  mirror, copy,
 ]

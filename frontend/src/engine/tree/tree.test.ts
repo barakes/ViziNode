@@ -133,6 +133,29 @@ describe('binary search tree', () => {
   })
 })
 
+describe('changing the tree', () => {
+  it('mirror swaps every left and right', () => {
+    const trace = op('mirror').run(TREE, 0)
+    const last = trace.at(-1)!
+    const places = treeLayout(last)
+    const inOrder = [...places.entries()].sort(([, a], [, b]) => a.col - b.col)
+      .map(([id]) => last.nodes.find((n) => n.id === id)!.value)
+    expect(inOrder).toEqual([9, 8, 5, 4, 3, 1])
+  })
+
+  it('copy makes a second tree with the same shape, standing to the right', () => {
+    const last = op('copy').run(TREE, 0).at(-1)!
+    expect(last.nodes.length).toBe(12)
+    const places = treeLayout(last)
+    const original = last.nodes.slice(0, 6).map((n) => places.get(n.id)!)
+    const copied = last.nodes.find((n) => n.id === 12)!
+    expect(copied.value).toBe(5) // the copy's root is made last
+    expect(places.get(12)!.row).toBe(0)
+    expect(places.get(12)!.col).toBeGreaterThan(Math.max(...original.map((p) => p.col)) + 1)
+    expect(op('copy').run([], 0).at(-1)!.nodes.length).toBe(0)
+  })
+})
+
 describe('every step makes sense on screen', () => {
   for (const operation of TREE_OPERATIONS) {
     it(`${operation.id}: names a line of its code, and ends with an empty stack`, () => {

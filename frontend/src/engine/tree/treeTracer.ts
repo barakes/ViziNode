@@ -62,9 +62,9 @@ export class TreeTracer {
     return 1 + Math.max(this.depth(this.getLeft(id)), this.depth(this.getRight(id)))
   }
 
-  newNode(value: number): NodeId {
+  newNode(value: number, left: NodeId | null = null, right: NodeId | null = null): NodeId {
     const id = this.nextId++
-    this.nodes.set(id, { id, value, left: null, right: null })
+    this.nodes.set(id, { id, value, left, right })
     return id
   }
 
@@ -136,11 +136,15 @@ export class TreeTracer {
   }
 }
 
-/** Who stands where: each node's column is its place in an in-order walk, and its row is its depth. */
+/**
+ * Who stands where: each node's column is its place in an in-order walk, and its row is its depth.
+ * More than one tree (a copy being built): each tree stands to the right of the one before, with a gap.
+ */
 export function treeLayout(snapshot: TreeSnapshot): Map<NodeId, { col: number; row: number }> {
   const byId = new Map(snapshot.nodes.map((n) => [n.id, n]))
   const children = new Set(snapshot.nodes.flatMap((n) => [n.left, n.right]).filter((c) => c !== null))
-  const root = snapshot.nodes.find((n) => !children.has(n.id))?.id ?? null
+  // The roots in the order they were made: the original tree first.
+  const roots = snapshot.nodes.filter((n) => !children.has(n.id)).map((n) => n.id).sort((a, b) => a - b)
   const places = new Map<NodeId, { col: number; row: number }>()
   let col = 0
   const walk = (id: NodeId | null, row: number) => {
@@ -150,6 +154,9 @@ export function treeLayout(snapshot: TreeSnapshot): Map<NodeId, { col: number; r
     places.set(id, { col: col++, row })
     walk(node.right, row + 1)
   }
-  walk(root, 0)
+  roots.forEach((root, i) => {
+    if (i > 0) col++ // a gap between trees
+    walk(root, 0)
+  })
   return places
 }

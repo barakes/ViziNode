@@ -42,7 +42,7 @@ export interface TreeSnapshot {
   note: string
 }
 
-export type TreeOperationGroup = 'traverse' | 'compute' | 'bst'
+export type TreeOperationGroup = 'traverse' | 'compute' | 'bst' | 'reshape'
 
 export interface TreeOperation {
   id: string

@@ -18,6 +18,9 @@ import io.github.barakes.vizinode.BadRequestException;
 public class ShareService {
 
     public static final int MAX_NODES = 8;
+    public static final int MAX_TREE_NODES = 15;
+    /** A tree's levels hold its nodes and the nulls between them: at most one more than twice the nodes. */
+    static final int MAX_TREE_ENTRIES = 2 * MAX_TREE_NODES + 1;
     public static final int MAX_VALUE = 999;
     static final int CODE_LENGTH = 8;
     private static final String CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -26,9 +29,11 @@ public class ShareService {
 
     /**
      * k is a place in the chain (insert after the k-th node), and chain2 a second chain (merge, concat, equals),
-     * only for the operations that need them.
+     * only for the operations that need them. structure is "chain" (also when it's missing) or "tree";
+     * a tree comes as its levels, with null where there's no node.
      */
-    public record Example(String operationId, List<Integer> chain, Integer x, Integer k, List<Integer> chain2) {
+    public record Example(String operationId, List<Integer> chain, Integer x, Integer k, List<Integer> chain2,
+                          String structure, List<Integer> tree) {
     }
 
     private final ShareRepository shares;
@@ -45,12 +50,15 @@ public class ShareService {
         check(example);
         String chain = asText(example.chain());
         String chain2 = example.chain2() == null ? null : asText(example.chain2());
+        String structure = structureOf(example);
+        String tree = example.tree() == null ? null : asText(example.tree());
         // 57^8 possible codes: a repeat is practically impossible, but checked anyway.
         String code;
         do {
             code = newCode();
         } while (shares.existsById(code));
-        shares.save(new Share(code, example.operationId(), chain, example.x(), example.k(), chain2, clock.instant()));
+        shares.save(new Share(code, example.operationId(), chain, example.x(), example.k(), chain2,
+                structure, tree, clock.instant()));
         return code;
     }
 
@@ -61,7 +69,8 @@ public class ShareService {
         }
         return shares.findById(code).map(share -> new Example(share.getOperationId(),
                 asList(share.getChain()), share.getX(), share.getK(),
-                share.getChain2() == null ? null : asList(share.getChain2())));
+                share.getChain2() == null ? null : asList(share.getChain2()),
+                share.getStructure(), share.getTree() == null ? null : asList(share.getTree())));
     }
 
     private static void check(Example example) {
@@ -78,6 +87,16 @@ public class ShareService {
         if (example.k() != null && (example.k() < 0 || example.k() > chain.size())) {
             throw new BadRequestException("k is a place in the chain: between 0 and its length");
         }
+        String structure = structureOf(example);
+        if (!structure.equals("chain") && !structure.equals("tree")) {
+            throw new BadRequestException("The structure is chain or tree");
+        }
+        if (structure.equals("tree") != (example.tree() != null)) {
+            throw new BadRequestException("A tree, and only a tree, comes with its levels");
+        }
+        if (example.tree() != null && !drawableTree(example.tree())) {
+            throw new BadRequestException("A tree is up to 15 whole numbers between -999 and 999, with null where there's no node");
+        }
     }
 
     private static boolean drawable(List<Integer> chain) {
@@ -85,14 +104,31 @@ public class ShareService {
                 && chain.stream().allMatch(v -> v != null && Math.abs(v) <= MAX_VALUE);
     }
 
-    /** [3,7,2] -> "3,7,2" */
+    private static String structureOf(Example example) {
+        return example.structure() == null ? "chain" : example.structure();
+    }
+
+    private static boolean drawableTree(List<Integer> levels) {
+        if (levels.size() > MAX_TREE_ENTRIES || (!levels.isEmpty() && levels.get(0) == null)) {
+            return false;
+        }
+        long nodes = levels.stream().filter(v -> v != null).count();
+        return nodes <= MAX_TREE_NODES && levels.stream().allMatch(v -> v == null || Math.abs(v) <= MAX_VALUE);
+    }
+
+    /** [3,7,2] -> "3,7,2" (and a null -> "null", in a tree's levels) */
     private static String asText(List<Integer> chain) {
         return chain.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
-    /** "3,7,2" -> [3,7,2], and "" -> [] */
+    /** "3,7,2" -> [3,7,2], "" -> [], and "null" -> null (in a tree's levels) */
     private static List<Integer> asList(String chain) {
-        return chain.isEmpty() ? List.of() : Arrays.stream(chain.split(",")).map(Integer::valueOf).toList();
+        if (chain.isEmpty()) {
+            return List.of();
+        }
+        // Not toList() of Stream: a tree's levels hold nulls, and List.of doesn't allow them.
+        return Arrays.stream(chain.split(",")).map(v -> v.equals("null") ? null : Integer.valueOf(v))
+                .collect(Collectors.toList());
     }
 
     private String newCode() {

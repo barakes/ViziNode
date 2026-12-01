@@ -131,31 +131,54 @@ class ApiTest {
         assertEquals(8, code.length());
         String body = mvc.perform(get("/api/shares/" + code))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertEquals("{\"operationId\":\"deleteValue\",\"chain\":[3,7,2],\"x\":7,\"k\":null,\"chain2\":null}", body);
+        assertEquals("{\"operationId\":\"deleteValue\",\"chain\":[3,7,2],\"x\":7,\"k\":null,\"chain2\":null,\"structure\":\"chain\",\"tree\":null}", body);
     }
 
     @Test
     void anEmptyChainAndNoXAreFine() throws Exception {
         String code = share("{\"operationId\":\"count\",\"chain\":[]}");
         String body = mvc.perform(get("/api/shares/" + code)).andReturn().getResponse().getContentAsString();
-        assertEquals("{\"operationId\":\"count\",\"chain\":[],\"x\":null,\"k\":null,\"chain2\":null}", body);
+        assertEquals("{\"operationId\":\"count\",\"chain\":[],\"x\":null,\"k\":null,\"chain2\":null,\"structure\":\"chain\",\"tree\":null}", body);
     }
 
     @Test
     void aPlaceInTheChainComesBackToo() throws Exception {
         String code = share("{\"operationId\":\"insertAt\",\"chain\":[3,7,2],\"x\":4,\"k\":2}");
         String body = mvc.perform(get("/api/shares/" + code)).andReturn().getResponse().getContentAsString();
-        assertEquals("{\"operationId\":\"insertAt\",\"chain\":[3,7,2],\"x\":4,\"k\":2,\"chain2\":null}", body);
+        assertEquals("{\"operationId\":\"insertAt\",\"chain\":[3,7,2],\"x\":4,\"k\":2,\"chain2\":null,\"structure\":\"chain\",\"tree\":null}", body);
     }
 
     @Test
     void aSecondChainComesBackToo() throws Exception {
         String code = share("{\"operationId\":\"merge\",\"chain\":[2,5,9],\"chain2\":[1,4]}");
         String body = mvc.perform(get("/api/shares/" + code)).andReturn().getResponse().getContentAsString();
-        assertEquals("{\"operationId\":\"merge\",\"chain\":[2,5,9],\"x\":null,\"k\":null,\"chain2\":[1,4]}", body);
+        assertEquals("{\"operationId\":\"merge\",\"chain\":[2,5,9],\"x\":null,\"k\":null,\"chain2\":[1,4],\"structure\":\"chain\",\"tree\":null}", body);
         String empty = share("{\"operationId\":\"concat\",\"chain\":[3],\"chain2\":[]}");
         assertTrue(mvc.perform(get("/api/shares/" + empty)).andReturn().getResponse().getContentAsString()
-                .endsWith("\"chain2\":[]}"));
+                .contains("\"chain2\":[]"));
+    }
+
+    @Test
+    void aTreeComesBackWithItsNulls() throws Exception {
+        String code = share("{\"operationId\":\"height\",\"chain\":[],\"structure\":\"tree\",\"tree\":[5,3,8,null,4]}");
+        String body = mvc.perform(get("/api/shares/" + code)).andReturn().getResponse().getContentAsString();
+        assertEquals("{\"operationId\":\"height\",\"chain\":[],\"x\":null,\"k\":null,\"chain2\":null,"
+                + "\"structure\":\"tree\",\"tree\":[5,3,8,null,4]}", body);
+    }
+
+    @Test
+    void onlyTreesTheToolCanDraw() throws Exception {
+        String sixteen = "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]";
+        for (String body : new String[] {
+                "{\"operationId\":\"count\",\"chain\":[],\"structure\":\"tree\",\"tree\":" + sixteen + "}",
+                "{\"operationId\":\"count\",\"chain\":[],\"structure\":\"tree\",\"tree\":[null,3]}",
+                "{\"operationId\":\"count\",\"chain\":[],\"structure\":\"tree\",\"tree\":[5,1000]}",
+                "{\"operationId\":\"count\",\"chain\":[],\"structure\":\"tree\"}",
+                "{\"operationId\":\"count\",\"chain\":[1],\"tree\":[5]}",
+                "{\"operationId\":\"count\",\"chain\":[],\"structure\":\"graph\",\"tree\":[5]}"}) {
+            mvc.perform(json(post("/api/shares"), body)).andExpect(status().isBadRequest());
+        }
+        assertEquals(0, shares.count());
     }
 
     @Test

@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Example } from '../api'
 import { TREE_GROUPS, TREE_OPERATIONS } from '../engine/tree/treeOperations'
 import { parseInserts, parseTree } from '../engine/tree/treeParse'
 import type { TreeSnapshot } from '../engine/tree/types'
 import { usePlayer } from '../hooks/usePlayer'
 import { CodePanel } from './CodePanel'
+import { ShareBox } from './ShareBox'
 import { TreeStage } from './TreeStage'
 
-/** Free play on a binary tree: write its levels, pick a method, watch the recursion. */
-export function TreeExploreView() {
+/** Free play on a binary tree: write its levels, pick a method, watch the recursion. shared: from a link. */
+export function TreeExploreView({ shared }: { shared?: Example }) {
   const [treeText, setTreeText] = useState('5, 3, 8, 1, 4, null, 9')
   const [insertsText, setInsertsText] = useState('50, 30, 70, 20, 40, 60, 80')
   const [operationId, setOperationId] = useState(TREE_OPERATIONS[0].id)
@@ -17,6 +19,35 @@ export function TreeExploreView() {
   const player = usePlayer(trace)
   const operation = TREE_OPERATIONS.find((o) => o.id === operationId)!
   const byInserts = operation.input === 'inserts'
+
+  // Opened from a shared link: set up that tree and run it. The input is checked again, as if typed.
+  useEffect(() => {
+    if (!shared?.tree) return
+    const op = TREE_OPERATIONS.find((o) => o.id === shared.operationId)
+    const text = shared.tree.map((v) => (v === null ? 'null' : String(v))).join(', ')
+    const tree = op?.input === 'inserts' ? parseInserts(text) : parseTree(text)
+    if (!op || typeof tree === 'string') {
+      setError('לא הצלחנו לטעון את הדוגמה מהקישור.')
+      return
+    }
+    setOperationId(op.id)
+    if (op.input === 'inserts') setInsertsText(text)
+    else setTreeText(text)
+    if (shared.x !== null) setXText(String(shared.x))
+    setTrace(op.run(tree, shared.x ?? 0))
+  }, [shared])
+
+  function example(): Example | null {
+    const tree = byInserts ? parseInserts(insertsText) : parseTree(treeText)
+    if (typeof tree === 'string') return null
+    return {
+      operationId,
+      chain: [],
+      x: operation.needsValue ? Number(xText) : null,
+      structure: 'tree',
+      tree,
+    }
+  }
 
   function run() {
     const levels = byInserts ? parseInserts(insertsText) : parseTree(treeText)
@@ -80,6 +111,7 @@ export function TreeExploreView() {
       {trace && (
         <>
           <TreeStage trace={trace} player={player} prints={operation.prints === true} />
+          <ShareBox make={example} resetKey={trace} />
           <CodePanel lines={operation.code.unit4} current={trace[player.step]?.line ?? ''} />
         </>
       )}

@@ -10,6 +10,10 @@ export interface Example {
   k?: number | null
   /** The second chain, only for the operations on two chains (merge, concat, equals). */
   chain2?: number[] | null
+  /** chain (also when missing) or tree. */
+  structure?: 'chain' | 'tree'
+  /** A tree's levels, with null where there's no node (or, for a search tree, the values inserted in order). */
+  tree?: (number | null)[] | null
 }
 
 /**

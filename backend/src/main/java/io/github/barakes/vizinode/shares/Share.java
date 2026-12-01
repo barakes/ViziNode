@@ -7,7 +7,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** A shared example: a chain, an operation and its x (and k, for a place, and a second chain), behind a short code. */
+/**
+ * A shared example behind a short code: a chain (or two) or a tree, an operation, and its x or k.
+ */
 @Entity
 @Table(name = "shares")
 public class Share {
@@ -30,6 +32,14 @@ public class Share {
     @Column(length = 100)
     private String chain2;
 
+    /** "chain" or "tree". */
+    @Column(nullable = false, length = 10)
+    private String structure;
+
+    /** The tree's levels, "5,3,8,null,4"; null for a chain. */
+    @Column(length = 200)
+    private String tree;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -37,13 +47,16 @@ public class Share {
         // for JPA
     }
 
-    public Share(String code, String operationId, String chain, Integer x, Integer k, String chain2, Instant createdAt) {
+    public Share(String code, String operationId, String chain, Integer x, Integer k, String chain2,
+                 String structure, String tree, Instant createdAt) {
         this.code = code;
         this.operationId = operationId;
         this.chain = chain;
         this.x = x;
         this.k = k;
         this.chain2 = chain2;
+        this.structure = structure;
+        this.tree = tree;
         this.createdAt = createdAt;
     }
 
@@ -69,5 +82,13 @@ public class Share {
 
     public String getChain2() {
         return chain2;
+    }
+
+    public String getStructure() {
+        return structure;
+    }
+
+    public String getTree() {
+        return tree;
     }
 }
