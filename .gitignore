@@ -1,0 +1,17 @@
+# Server (Gradle)
+backend/.gradle/
+backend/build/
+!backend/gradle/wrapper/gradle-wrapper.jar
+
+# Page (Node)
+frontend/node_modules/
+frontend/dist/
+
+# Editors
+.idea/
+*.iml
+.vscode/
+
+# Never commit secrets
+.env
+.env.*
