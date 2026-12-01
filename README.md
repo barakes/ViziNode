@@ -41,7 +41,7 @@ blocks a student. The server adds what the browser can't do alone:
 | `GET` | `/api/health` | `{"status":"ok"}` |
 | `POST` | `/api/attempts` | `{"questionId","correct","answer"}` → `204`; `400`; `429` |
 | `GET` | `/api/stats` | header `X-Admin-Token` → per question: attempts, right %, most common wrong answer; `404` otherwise |
-| `POST` | `/api/shares` | `{"operationId","chain":[...],"x","k","chain2":[...],"structure","tree":[...]}` → `201 {"code"}`; `400`; `429` |
+| `POST` | `/api/shares` | `{"operationId","chain":[...],"x","k","chain2":[...],"structure","tree":[...],"text"}` → `201 {"code"}`; `400`; `429` |
 | `GET` | `/api/shares/{code}` | the example; `404` |
 
 ## How it works

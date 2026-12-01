@@ -10,10 +10,12 @@ export interface Example {
   k?: number | null
   /** The second chain, only for the operations on two chains (merge, concat, equals). */
   chain2?: number[] | null
-  /** chain (also when missing) or tree. */
-  structure?: 'chain' | 'tree'
+  /** chain (also when missing), tree, stack or queue. A stack or a queue comes in chain (a second queue in chain2). */
+  structure?: 'chain' | 'tree' | 'stack' | 'queue'
   /** A tree's levels, with null where there's no node (or, for a search tree, the values inserted in order). */
   tree?: (number | null)[] | null
+  /** The brackets, for the balanced-brackets method on a stack. */
+  text?: string | null
 }
 
 /**

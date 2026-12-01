@@ -8,7 +8,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * A shared example behind a short code: a chain (or two) or a tree, an operation, and its x or k.
+ * A shared example behind a short code: a chain (or two), a tree, a stack or a queue (or two),
+ * or a text of brackets; an operation, and its x or k.
  */
 @Entity
 @Table(name = "shares")
@@ -32,13 +33,17 @@ public class Share {
     @Column(length = 100)
     private String chain2;
 
-    /** "chain" or "tree". */
+    /** "chain", "tree", "stack" or "queue". */
     @Column(nullable = false, length = 10)
     private String structure;
 
     /** The tree's levels, "5,3,8,null,4"; null for a chain. */
     @Column(length = 200)
     private String tree;
+
+    /** The brackets text, "([]{})"; null for everything else. */
+    @Column(length = 20)
+    private String text;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -48,7 +53,7 @@ public class Share {
     }
 
     public Share(String code, String operationId, String chain, Integer x, Integer k, String chain2,
-                 String structure, String tree, Instant createdAt) {
+                 String structure, String tree, String text, Instant createdAt) {
         this.code = code;
         this.operationId = operationId;
         this.chain = chain;
@@ -57,6 +62,7 @@ public class Share {
         this.chain2 = chain2;
         this.structure = structure;
         this.tree = tree;
+        this.text = text;
         this.createdAt = createdAt;
     }
 
@@ -90,5 +96,9 @@ public class Share {
 
     public String getTree() {
         return tree;
+    }
+
+    public String getText() {
+        return text;
     }
 }

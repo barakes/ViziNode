@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Example } from '../api'
 import { isSorted } from '../engine/parse'
 import { parseBrackets, parseItems } from '../engine/linear/linearParse'
 import { QUEUE_GROUPS, QUEUE_OPERATIONS } from '../engine/linear/queueOperations'
@@ -7,6 +8,7 @@ import type { LinearOperation, LinearOperationGroup, LinearSnapshot } from '../e
 import { usePlayer } from '../hooks/usePlayer'
 import { CodePanel } from './CodePanel'
 import { LinearStage } from './LinearStage'
+import { ShareBox } from './ShareBox'
 
 interface Setup {
   operations: LinearOperation[]
@@ -19,6 +21,7 @@ interface Setup {
   secondStart: string
   /** "מחסנית" / "תור": for the messages. */
   name: string
+  structure: 'stack' | 'queue'
 }
 
 const STACK: Setup = {
@@ -30,6 +33,7 @@ const STACK: Setup = {
   start: '3, 7, 2, 7, 9',
   secondStart: '',
   name: 'מחסנית',
+  structure: 'stack',
 }
 
 const QUEUE: Setup = {
@@ -41,13 +45,14 @@ const QUEUE: Setup = {
   start: '3, 7, 2, 7, 9',
   secondStart: '2, 3, 10, 12',
   name: 'תור',
+  structure: 'queue',
 }
 
-export const StackExploreView = () => <LinearExploreView setup={STACK} />
-export const QueueExploreView = () => <LinearExploreView setup={QUEUE} />
+export const StackExploreView = ({ shared }: { shared?: Example }) => <LinearExploreView setup={STACK} shared={shared} />
+export const QueueExploreView = ({ shared }: { shared?: Example }) => <LinearExploreView setup={QUEUE} shared={shared} />
 
-/** Free play on a stack or a queue: fill it, pick a method, watch the items move. */
-function LinearExploreView({ setup }: { setup: Setup }) {
+/** Free play on a stack or a queue: fill it, pick a method, watch the items move. shared: from a link. */
+function LinearExploreView({ setup, shared }: { setup: Setup; shared?: Example }) {
   const [itemsText, setItemsText] = useState(setup.start)
   const [secondText, setSecondText] = useState(setup.secondStart)
   const [bracketsText, setBracketsText] = useState('( [ ] { } )')
@@ -67,6 +72,45 @@ function LinearExploreView({ setup }: { setup: Setup }) {
     const picked = setup.operations.find((o) => o.id === id)!
     const values = parseItems(itemsText)
     if (picked.needsSorted && (typeof values === 'string' || !isSorted(values))) setItemsText('1, 4, 9')
+  }
+
+  // Opened from a shared link: fill the fields with that example, and run it as if "run" was pressed.
+  const [runShared, setRunShared] = useState(false)
+  useEffect(() => {
+    if (!shared) return
+    const op = setup.operations.find((o) => o.id === shared.operationId)
+    if (!op) {
+      setError('לא הצלחנו לטעון את הדוגמה מהקישור.')
+      return
+    }
+    setOperationId(op.id)
+    setItemsText(shared.chain.join(', '))
+    if (shared.chain2 != null) setSecondText(shared.chain2.join(', '))
+    if (shared.text != null) setBracketsText(shared.text)
+    if (shared.x !== null) setXText(String(shared.x))
+    setRunShared(true)
+  }, [shared, setup])
+  useEffect(() => {
+    if (!runShared) return
+    setRunShared(false)
+    run()
+  })
+
+  /** The example as it's set up now, for a share link; null when the fields aren't valid. */
+  function example(): Example | null {
+    const values = parseItems(itemsText)
+    const second = parseItems(secondText)
+    const text = parseBrackets(bracketsText)
+    if (typeof values === 'string' || (operation.needsSecond && typeof second === 'string')) return null
+    if (operation.textInput && typeof text !== 'string') return null
+    return {
+      operationId,
+      chain: operation.textInput ? [] : values,
+      x: operation.needsValue ? Number(xText) : null,
+      chain2: operation.needsSecond ? (second as number[]) : null,
+      structure: setup.structure,
+      text: operation.textInput ? (text as string) : null,
+    }
   }
 
   function run() {
@@ -158,6 +202,7 @@ function LinearExploreView({ setup }: { setup: Setup }) {
       {trace && (
         <>
           <LinearStage trace={trace} player={player} />
+          <ShareBox make={example} resetKey={trace} />
           <CodePanel lines={operation.code.unit4} current={trace[player.step]?.line ?? ''} />
         </>
       )}

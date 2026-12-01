@@ -19,7 +19,7 @@ import io.github.barakes.vizinode.limits.ClientAddress;
 import io.github.barakes.vizinode.limits.TooManyAttemptsException;
 
 /**
- * POST /api/shares        {"operationId","chain":[...],"x","k","chain2":[...],"structure","tree":[...]} -> 201 {"code"}; 400; 429
+ * POST /api/shares        {"operationId","chain":[...],"x","k","chain2":[...],"structure","tree":[...],"text"} -> 201 {"code"}; 400; 429
  * GET  /api/shares/{code} -> the same example; 404
  */
 @RestController

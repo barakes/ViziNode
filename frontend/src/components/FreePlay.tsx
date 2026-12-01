@@ -19,7 +19,7 @@ export function FreePlay() {
     setLoading(true)
     loadShare(code)
       .then((example) => {
-        setStructure(example.structure === 'tree' ? 'tree' : 'chain')
+        setStructure(example.structure ?? 'chain')
         setShared(example)
       })
       .catch(() => setFailed(true))
@@ -36,10 +36,10 @@ export function FreePlay() {
       </nav>
       {loading && <p className="note">טוען את הדוגמה ששותפה... אם השרת ישן, זה יכול לקחת עד דקה.</p>}
       {failed && <p className="error" role="alert">לא הצלחנו לטעון את הדוגמה מהקישור.</p>}
-      {structure === 'chain' && <ExploreView shared={shared?.structure !== 'tree' ? shared : undefined} />}
+      {structure === 'chain' && <ExploreView shared={(shared?.structure ?? 'chain') === 'chain' ? shared : undefined} />}
       {structure === 'tree' && <TreeExploreView shared={shared?.structure === 'tree' ? shared : undefined} />}
-      {structure === 'stack' && <StackExploreView />}
-      {structure === 'queue' && <QueueExploreView />}
+      {structure === 'stack' && <StackExploreView shared={shared?.structure === 'stack' ? shared : undefined} />}
+      {structure === 'queue' && <QueueExploreView shared={shared?.structure === 'queue' ? shared : undefined} />}
     </>
   )
 }
