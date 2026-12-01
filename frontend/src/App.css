@@ -512,3 +512,30 @@ select:focus-visible {
 .frame-return {
   font-weight: 700;
 }
+
+.queue-title {
+  margin-top: 10px !important;
+}
+
+.queue {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+}
+
+.queue-item {
+  min-width: 28px;
+  padding: 4px 6px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.queue-end {
+  color: var(--muted);
+  font-size: 12px;
+}

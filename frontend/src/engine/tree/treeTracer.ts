@@ -8,18 +8,17 @@ import type { Frame, TreeNode, TreeSnapshot } from './types'
 export class TreeTracer {
   private nodes = new Map<NodeId, TreeNode>()
   private nextId = 1
-  readonly root: NodeId | null
+  root: NodeId | null = null
   readonly frames: Frame[] = []
   readonly output: NodeId[] = []
+  /** The queue of the level-order walk; undefined when the method has no queue. */
+  queue?: NodeId[]
   readonly values: Record<string, number | string> = {}
   readonly steps: TreeSnapshot[] = []
 
   /** Builds the tree from its levels, left to right; null = no node there (as in parseTree). */
   constructor(levels: (number | null)[]) {
-    if (levels.length === 0 || levels[0] === null) {
-      this.root = null
-      return
-    }
+    if (levels.length === 0 || levels[0] === null) return
     this.root = this.newNode(levels[0])
     const waiting: NodeId[] = [this.root]
     let i = 1
@@ -35,7 +34,35 @@ export class TreeTracer {
     }
   }
 
-  private newNode(value: number): NodeId {
+  /** A binary search tree, made by inserting the values one by one (smaller left, the rest right). */
+  static fromInserts(values: number[]): TreeTracer {
+    const t = new TreeTracer([])
+    for (const value of values) {
+      if (t.root === null) {
+        t.root = t.newNode(value)
+        continue
+      }
+      let pos = t.root
+      for (;;) {
+        const side = value < t.getValue(pos) ? 'left' : 'right'
+        const next = t.node(pos)[side]
+        if (next === null) {
+          t.node(pos)[side] = t.newNode(value)
+          break
+        }
+        pos = next
+      }
+    }
+    return t
+  }
+
+  /** How many levels the tree has (0 when it's empty). */
+  depth(id: NodeId | null = this.root): number {
+    if (id === null) return 0
+    return 1 + Math.max(this.depth(this.getLeft(id)), this.depth(this.getRight(id)))
+  }
+
+  newNode(value: number): NodeId {
     const id = this.nextId++
     this.nodes.set(id, { id, value, left: null, right: null })
     return id
@@ -66,9 +93,17 @@ export class TreeTracer {
     return this.node(id).right !== null
   }
 
+  setLeft(id: NodeId | null, child: NodeId | null): void {
+    this.node(id).left = child
+  }
+
+  setRight(id: NodeId | null, child: NodeId | null): void {
+    this.node(id).right = child
+  }
+
   /** A new call goes on the stack. parent and side say whose child t is (for a call on null). */
-  enter(fn: string, node: NodeId | null, parent: NodeId | null = null, side: 'left' | 'right' | null = null): void {
-    this.frames.push({ fn, node, parent, side, locals: {} })
+  enter(fn: string, node: NodeId | null, parent: NodeId | null = null, side: 'left' | 'right' | null = null, args?: string): void {
+    this.frames.push({ fn, node, parent, side, locals: {}, args })
   }
 
   /** The call running now. */
@@ -93,6 +128,7 @@ export class TreeTracer {
       nodes: [...this.nodes.values()].map((n) => ({ ...n })),
       frames: this.frames.map((f) => ({ ...f, locals: { ...f.locals } })),
       output: [...this.output],
+      queue: this.queue ? [...this.queue] : undefined,
       values: { ...this.values },
       line,
       note,

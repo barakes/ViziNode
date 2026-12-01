@@ -1,10 +1,12 @@
-import type { Frame } from '../engine/tree/types'
-import type { TreeSnapshot } from '../engine/tree/types'
+import type { Frame, TreeSnapshot } from '../engine/tree/types'
 
-/** The call stack: the call running now on top, the calls waiting for it under it. */
+/**
+ * The call stack: the call running now on top, the calls waiting for it under it.
+ * In the level-order walk, the queue is shown under it: head first.
+ */
 export function CallStack({ snapshot }: { snapshot: TreeSnapshot }) {
   const byId = new Map(snapshot.nodes.map((n) => [n.id, n.value]))
-  const name = (f: Frame) => `${f.fn}(${f.node === null ? 'null' : byId.get(f.node)}${'x' in snapshot.values && f.fn === 'exists' ? ', x' : ''})`
+  const name = (f: Frame) => `${f.fn}(${f.node === null ? 'null' : byId.get(f.node)}${f.args ? ', ' + f.args : ''})`
   const frames = [...snapshot.frames].reverse()
 
   return (
@@ -22,6 +24,20 @@ export function CallStack({ snapshot }: { snapshot: TreeSnapshot }) {
             </li>
           ))}
         </ol>
+      )}
+      {snapshot.queue && (
+        <>
+          <h3 className="queue-title">התור</h3>
+          {snapshot.queue.length === 0 ? (
+            <p className="empty">ריק</p>
+          ) : (
+            <p className="queue ltr">
+              <span className="queue-end">head</span>
+              {snapshot.queue.map((id, i) => <span key={`${id}-${i}`} className="queue-item">{byId.get(id)}</span>)}
+              <span className="queue-end">tail</span>
+            </p>
+          )}
+        </>
       )}
     </section>
   )

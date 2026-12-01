@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TREE_GROUPS, TREE_OPERATIONS } from '../engine/tree/treeOperations'
-import { parseTree } from '../engine/tree/treeParse'
+import { parseInserts, parseTree } from '../engine/tree/treeParse'
 import type { TreeSnapshot } from '../engine/tree/types'
 import { usePlayer } from '../hooks/usePlayer'
 import { CodePanel } from './CodePanel'
@@ -9,15 +9,17 @@ import { TreeStage } from './TreeStage'
 /** Free play on a binary tree: write its levels, pick a method, watch the recursion. */
 export function TreeExploreView() {
   const [treeText, setTreeText] = useState('5, 3, 8, 1, 4, null, 9')
+  const [insertsText, setInsertsText] = useState('50, 30, 70, 20, 40, 60, 80')
   const [operationId, setOperationId] = useState(TREE_OPERATIONS[0].id)
   const [xText, setXText] = useState('4')
   const [trace, setTrace] = useState<TreeSnapshot[] | null>(null)
   const [error, setError] = useState('')
   const player = usePlayer(trace)
   const operation = TREE_OPERATIONS.find((o) => o.id === operationId)!
+  const byInserts = operation.input === 'inserts'
 
   function run() {
-    const levels = parseTree(treeText)
+    const levels = byInserts ? parseInserts(insertsText) : parseTree(treeText)
     if (typeof levels === 'string') {
       setError(levels)
       return
@@ -38,10 +40,17 @@ export function TreeExploreView() {
   return (
     <>
       <section className="setup" aria-label="הגדרות">
-        <label>
-          העץ, לפי רמות
-          <input className="ltr tree-input" value={treeText} onChange={(e) => setTreeText(e.target.value)} placeholder="5, 3, 8, null, 4" />
-        </label>
+        {byInserts ? (
+          <label>
+            ערכים להכנסה, לפי הסדר
+            <input className="ltr tree-input" value={insertsText} onChange={(e) => setInsertsText(e.target.value)} placeholder="50, 30, 70" />
+          </label>
+        ) : (
+          <label>
+            העץ, לפי רמות
+            <input className="ltr tree-input" value={treeText} onChange={(e) => setTreeText(e.target.value)} placeholder="5, 3, 8, null, 4" />
+          </label>
+        )}
         <label>
           הפעולה
           <select value={operationId} onChange={(e) => setOperationId(e.target.value)}>
@@ -62,11 +71,15 @@ export function TreeExploreView() {
         )}
         <button type="button" className="run" onClick={run}>הרצה</button>
       </section>
-      <p className="hint">כותבים את העץ שורה אחרי שורה, משמאל לימין. null במקום שאין בו צומת.</p>
+      <p className="hint">
+        {byInserts
+          ? 'כל ערך נכנס לעץ חיפוש בתורו: קטן הולך שמאלה, גדול או שווה הולך ימינה.'
+          : 'כותבים את העץ שורה אחרי שורה, משמאל לימין. null במקום שאין בו צומת.'}
+      </p>
       {error && <p className="error" role="alert">{error}</p>}
       {trace && (
         <>
-          <TreeStage trace={trace} player={player} prints={operation.group === 'traverse'} />
+          <TreeStage trace={trace} player={player} prints={operation.prints === true} />
           <CodePanel lines={operation.code.unit4} current={trace[player.step]?.line ?? ''} />
         </>
       )}

@@ -1,3 +1,5 @@
+import { TreeTracer } from './treeTracer'
+
 export const MAX_TREE_NODES = 15
 export const MAX_TREE_LEVELS = 5
 
@@ -37,4 +39,20 @@ export function parseTree(text: string): (number | null)[] | string {
   if (used > MAX_TREE_NODES) return `עד ${MAX_TREE_NODES} צמתים, כדי שהכול ייכנס במסך.`
   if (deepest > MAX_TREE_LEVELS) return `עד ${MAX_TREE_LEVELS} רמות, כדי שהכול ייכנס במסך.`
   return levels
+}
+
+/**
+ * "50, 30, 70" into the values to insert into a binary search tree, one by one,
+ * or a message (in Hebrew) saying what's wrong.
+ */
+export function parseInserts(text: string): number[] | string {
+  const parts = text.split(/[\s,]+/).filter(Boolean)
+  const values = parts.map(Number)
+  if (values.some((v) => !Number.isInteger(v) || Math.abs(v) > 999)) return 'רק מספרים שלמים, בין 999- ל־999.'
+  if (values.length > MAX_TREE_NODES) return `עד ${MAX_TREE_NODES} ערכים, כדי שהכול ייכנס במסך.`
+  // How deep the tree comes out: values in order (1, 2, 3...) make one long path.
+  if (TreeTracer.fromInserts(values).depth() > MAX_TREE_LEVELS) {
+    return `העץ יוצא עמוק מדי (יותר מ־${MAX_TREE_LEVELS} רמות). נסו להתחיל בערך מהאמצע, למשל: 50, 30, 70, 20, 40`
+  }
+  return values
 }

@@ -8,8 +8,8 @@ const R = 22
 const MARGIN = 36
 
 /**
- * The tree, drawn by levels. The call running now has its node marked "t";
- * the calls waiting under it on the stack have theirs outlined with dashes.
+ * The tree, drawn by levels. The call running now has its node marked "t" (or "cur" in a loop);
+ * the calls waiting under it on the stack, and the nodes waiting in a queue, are outlined with dashes.
  * A call on an empty child shows a small "null" where that child would be.
  */
 export function TreeView({ snapshot }: { snapshot: TreeSnapshot }) {
@@ -23,7 +23,9 @@ export function TreeView({ snapshot }: { snapshot: TreeSnapshot }) {
   const height = rows * ROW_H + MARGIN + 40
 
   const current = snapshot.frames.at(-1)
-  const waiting = new Set(snapshot.frames.slice(0, -1).map((f) => f.node).filter((n) => n !== null))
+  // Waiting: the nodes of the calls under the current one, and the nodes in the queue.
+  const waiting = new Set([...snapshot.frames.slice(0, -1).map((f) => f.node), ...(snapshot.queue ?? [])].filter((n) => n !== null))
+  const pointer = current?.pointer ?? 't'
   const order = new Map(snapshot.output.map((id, i) => [id, i + 1]))
 
   // Where a call on an empty child points: below its parent, to the side.
@@ -50,7 +52,7 @@ export function TreeView({ snapshot }: { snapshot: TreeSnapshot }) {
           <g className="null-spot">
             <line x1={nullSpot.px} y1={nullSpot.py + R} x2={nullSpot.x} y2={nullSpot.y - 12} className="link dashed" />
             <text x={nullSpot.x} y={nullSpot.y} className="null-text">null</text>
-            <text x={nullSpot.x} y={nullSpot.y + 18} className="pointer-name">t</text>
+            <text x={nullSpot.x} y={nullSpot.y + 18} className="pointer-name">{pointer}</text>
           </g>
         )}
         {snapshot.nodes.filter((n) => places.has(n.id)).map((n) => {
@@ -60,7 +62,7 @@ export function TreeView({ snapshot }: { snapshot: TreeSnapshot }) {
             <g key={n.id} className={className}>
               <circle cx={cx(n.id)} cy={cy(n.id)} r={R} />
               <text x={cx(n.id)} y={cy(n.id)} className="node-text">{n.value}</text>
-              {isCurrent && <text x={cx(n.id) + R + 4} y={cy(n.id) - R + 2} className="pointer-name tree-t">t</text>}
+              {isCurrent && <text x={cx(n.id) + R + 4} y={cy(n.id) - R + 2} className="pointer-name tree-t">{pointer}</text>}
               {order.has(n.id) && <text x={cx(n.id)} y={cy(n.id) + R + 16} className="print-order">{order.get(n.id)}</text>}
             </g>
           )

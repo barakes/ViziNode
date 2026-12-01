@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseTree } from './treeParse'
+import { parseInserts, parseTree } from './treeParse'
 import { TREE_OPERATIONS } from './treeOperations'
-import { treeLayout } from './treeTracer'
+import { TreeTracer, treeLayout } from './treeTracer'
 import type { TreeSnapshot } from './types'
 
 //        5
@@ -37,7 +37,28 @@ describe('reading a tree', () => {
   })
 })
 
+describe('reading values to insert', () => {
+  it('builds a search tree', () => {
+    expect(parseInserts('50, 30, 70')).toEqual([50, 30, 70])
+    expect(TreeTracer.fromInserts([50, 30, 70, 20, 40]).depth()).toBe(3)
+  })
+
+  it('says what is wrong', () => {
+    expect(typeof parseInserts('5, x')).toBe('string')
+    expect(typeof parseInserts('1, 2, 3, 4, 5, 6')).toBe('string') // one long path, 6 levels
+    expect(parseInserts('1, 2, 3, 4, 5')).toEqual([1, 2, 3, 4, 5])
+  })
+})
+
 describe('traversals print in the right order', () => {
+  it('level order, with a queue that ends empty', () => {
+    const trace = op('levelOrder').run(TREE, 0)
+    expect(printed(trace)).toEqual([5, 3, 8, 1, 4, 9])
+    expect(Math.max(...trace.map((s) => s.queue?.length ?? 0))).toBe(3)
+    expect(trace.at(-1)!.queue).toBeUndefined()
+    expect(printed(op('levelOrder').run([], 0))).toEqual([])
+  })
+
   it('pre, in and post order', () => {
     expect(printed(op('preOrder').run(TREE, 0))).toEqual([5, 3, 1, 4, 8, 9])
     expect(printed(op('inOrder').run(TREE, 0))).toEqual([1, 3, 4, 5, 8, 9])
@@ -66,10 +87,56 @@ describe('recursive methods return the right value', () => {
   })
 })
 
+describe('binary search tree', () => {
+  const BST = [50, 30, 70, 20, 40, 60, 80]
+  const inOrderOf = (trace: TreeSnapshot[]) => {
+    const last = trace.at(-1)!
+    const byId = new Map(last.nodes.map((n) => [n.id, n]))
+    const out: number[] = []
+    const walk = (id: number | null) => {
+      if (id === null) return
+      walk(byId.get(id)!.left)
+      out.push(byId.get(id)!.value)
+      walk(byId.get(id)!.right)
+    }
+    const children = new Set(last.nodes.flatMap((n) => [n.left, n.right]))
+    walk(last.nodes.find((n) => !children.has(n.id))!.id)
+    return out
+  }
+
+  it('insert keeps it sorted, and an equal value goes right', () => {
+    expect(inOrderOf(op('bstInsert').run(BST, 45))).toEqual([20, 30, 40, 45, 50, 60, 70, 80])
+    expect(inOrderOf(op('bstInsert').run(BST, 50))).toEqual([20, 30, 40, 50, 50, 60, 70, 80])
+    expect(inOrderOf(op('bstInsert').run(BST, 5))).toEqual([5, 20, 30, 40, 50, 60, 70, 80])
+  })
+
+  it('search visits one path only', () => {
+    const found = op('bstSearch').run(BST, 60)
+    expect(found.at(-1)!.values.result).toBe('true')
+    expect(Math.max(...found.map((s) => s.frames.length))).toBe(3)
+    expect(result('bstSearch', BST, 65)).toBe('false')
+    expect(result('bstSearch', [], 65)).toBe('false')
+  })
+
+  it('min and max', () => {
+    expect(result('bstMin', BST)).toBe(20)
+    expect(result('bstMax', BST)).toBe(80)
+    expect(result('bstMin', [50, 70])).toBe(50)
+  })
+
+  it('is it a search tree', () => {
+    expect(result('isBst', TREE)).toBe('true')
+    expect(result('isBst', [5, 3, 8, 1, 6])).toBe('false') // 6 is under 3, but bigger than 5
+    expect(result('isBst', [5, 5, 8])).toBe('false') // an equal value belongs on the right
+    expect(result('isBst', [5, 3, 5])).toBe('true')
+    expect(result('isBst', [])).toBe('true')
+  })
+})
+
 describe('every step makes sense on screen', () => {
   for (const operation of TREE_OPERATIONS) {
     it(`${operation.id}: names a line of its code, and ends with an empty stack`, () => {
-      const trace = operation.run(TREE, 4)
+      const trace = operation.run(operation.input === 'inserts' ? [50, 30, 70, 20, 40] : TREE, 4)
       const keys = new Set(operation.code.unit4.map((l) => l.key))
       for (const step of trace) {
         expect(keys.has(step.line), `no line "${step.line}"`).toBe(true)
