@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createShare, loadShare } from '../api'
 import { OPERATIONS } from '../engine/operations'
 import { parseChain } from '../engine/parse'
 import type { Snapshot } from '../engine/types'
@@ -13,10 +14,56 @@ export function ExploreView() {
   const [xText, setXText] = useState('4')
   const [trace, setTrace] = useState<Snapshot[] | null>(null)
   const [error, setError] = useState('')
+  const [shareState, setShareState] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const [shareLink, setShareLink] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [loadingShared, setLoadingShared] = useState(false)
   const player = usePlayer(trace)
   const operation = OPERATIONS.find((o) => o.id === operationId)!
 
+  // Opened from a shared link (?s=code): load that example and run it.
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get('s')
+    if (!code) return
+    setLoadingShared(true)
+    loadShare(code)
+      .then((example) => {
+        const shared = OPERATIONS.find((o) => o.id === example.operationId)
+        if (!shared) throw new Error('unknown operation')
+        setOperationId(shared.id)
+        setChainText(example.chain.join(', '))
+        if (example.x !== null) setXText(String(example.x))
+        setTrace(shared.run(example.chain, example.x ?? 0))
+      })
+      .catch(() => setError('לא הצלחנו לטעון את הדוגמה מהקישור.'))
+      .finally(() => setLoadingShared(false))
+  }, [])
+
+  async function share() {
+    const values = parseChain(chainText)
+    if (typeof values === 'string') return
+    setShareState('saving')
+    try {
+      const code = await createShare({ operationId, chain: values, x: operation.needsValue ? Number(xText) : null })
+      setShareLink(`${location.origin}${location.pathname}?s=${code}`)
+      setShareState('idle')
+      setCopied(false)
+    } catch {
+      setShareState('failed')
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(shareLink)
+      setCopied(true)
+    } catch {
+      // The link is shown on screen, it can be copied by hand.
+    }
+  }
+
   function run() {
+    setShareLink('')
     const values = parseChain(chainText)
     if (typeof values === 'string') {
       setError(values)
@@ -55,9 +102,22 @@ export function ExploreView() {
         <button type="button" className="run" onClick={run}>הרצה</button>
       </section>
       {error && <p className="error" role="alert">{error}</p>}
+      {loadingShared && <p className="note">טוען את הדוגמה ששותפה... אם השרת ישן, זה יכול לקחת עד דקה.</p>}
       {trace && (
         <>
           <Stage trace={trace} player={player} />
+          <div className="share">
+            <button type="button" onClick={share} disabled={shareState === 'saving'}>
+              {shareState === 'saving' ? 'יוצר קישור...' : 'שיתוף הדוגמה'}
+            </button>
+            {shareState === 'failed' && <span className="error">לא הצלחנו ליצור קישור. אפשר לנסות שוב בעוד רגע.</span>}
+            {shareLink && (
+              <>
+                <input className="ltr share-link" readOnly value={shareLink} onFocus={(e) => e.target.select()} aria-label="קישור לשיתוף" />
+                <button type="button" onClick={copy}>{copied ? 'הועתק' : 'העתקה'}</button>
+              </>
+            )}
+          </div>
           <CodePanel lines={operation.code.unit4} current={trace[player.step]?.line ?? ''} />
         </>
       )}

@@ -1,0 +1,3 @@
+app:
+  # A token for the tests only.
+  admin-token: test-admin-token

@@ -8,12 +8,41 @@
 ## Running it
 
 **Server** (Java 25): open `backend` in IntelliJ and run `VizinodeApplication`, or `cd backend` and `./gradlew bootRun`.
-It listens on http://localhost:8080.
+It listens on http://localhost:8080 and needs these environment variables (never in a file):
+
+| Variable | What |
+|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL (Neon) |
+| `ADMIN_TOKEN` | Opens `GET /api/stats`. Without it, the statistics aren't served at all. |
+| `FRONTEND_ORIGIN` | On Render: the page's address, the only site allowed to call the API from a browser (CORS). |
 
 **Page** (Node.js): `cd frontend`, `npm install` once, then `npm run dev`, and open http://localhost:5173.
 Requests to `/api` go to the server on port 8080.
 
-**Tests:** the engine in `frontend` with `npm test` (Vitest); the server in `backend` with `./gradlew test`.
+**Tests:** the engine in `frontend` with `npm test` (Vitest); the server in `backend` with `./gradlew test`
+(Docker must be running: the server's tests use a real, temporary PostgreSQL).
+
+## The server's part
+
+The drawing works without the server (it all runs in the browser), so a sleeping free server never
+blocks a student. The server adds what the browser can't do alone:
+
+- **Anonymous statistics.** The page checks an answer itself, instantly, and reports it. No account, no
+  address, no device id: only the question, right or wrong, and the answer given (digits, commas and
+  minus only). `GET /api/stats` shows each question's success rate and its **most common wrong answer**,
+  which is exactly what a lecturer wants to know. Behind a token compared in constant time.
+- **Share links.** `?s=a7Kx9Q` opens a chain and an operation, so a teacher can send the whole class one
+  example. Random 8-letter codes, so nobody can walk through other people's examples.
+- **Limits per address** (sliding window, the client address from Cloudflare's header), and **CORS** that
+  lets only the page's own address call the API.
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/api/health` | `{"status":"ok"}` |
+| `POST` | `/api/attempts` | `{"questionId","correct","answer"}` → `204`; `400`; `429` |
+| `GET` | `/api/stats` | header `X-Admin-Token` → per question: attempts, right %, most common wrong answer; `404` otherwise |
+| `POST` | `/api/shares` | `{"operationId","chain":[...],"x"}` → `201 {"code"}`; `400`; `429` |
+| `GET` | `/api/shares/{code}` | the example; `404` |
 
 ## How it works
 

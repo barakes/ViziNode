@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { reportAttempt } from '../api'
 import { parseChain } from '../engine/parse'
 import { isCorrect, QUESTIONS } from '../engine/questions'
 import { usePlayer } from '../hooks/usePlayer'
@@ -48,7 +49,9 @@ export function QuestionView() {
       given = n
     }
     setError('')
-    setResult(isCorrect(question, given) ? 'right' : 'wrong')
+    const correct = isCorrect(question, given)
+    setResult(correct ? 'right' : 'wrong')
+    reportAttempt(question.id, correct, Array.isArray(given) ? given.join(', ') : String(given))
   }
 
   const rightAnswer =
