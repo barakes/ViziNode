@@ -49,6 +49,13 @@ export function TreeExploreView({ shared }: { shared?: Example }) {
     }
   }
 
+  // A new operation: the old run goes away, so its picture never stands beside another method's code.
+  function pickOperation(id: string) {
+    setOperationId(id)
+    setTrace(null)
+    setError('')
+  }
+
   function run() {
     const levels = byInserts ? parseInserts(insertsText) : parseTree(treeText)
     if (typeof levels === 'string') {
@@ -84,7 +91,7 @@ export function TreeExploreView({ shared }: { shared?: Example }) {
         )}
         <label>
           הפעולה
-          <select value={operationId} onChange={(e) => setOperationId(e.target.value)}>
+          <select value={operationId} onChange={(e) => pickOperation(e.target.value)}>
             {TREE_GROUPS.map((group) => (
               <optgroup key={group.id} label={group.title}>
                 {TREE_OPERATIONS.filter((o) => o.group === group.id).map((o) => (

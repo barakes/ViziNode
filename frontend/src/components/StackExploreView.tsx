@@ -17,6 +17,13 @@ export function StackExploreView() {
   const player = usePlayer(trace)
   const operation = STACK_OPERATIONS.find((o) => o.id === operationId)!
 
+  // A new operation: the old run goes away, so its picture never stands beside another method's code.
+  function pickOperation(id: string) {
+    setOperationId(id)
+    setTrace(null)
+    setError('')
+  }
+
   function run() {
     let values: number[] = []
     let text = ''
@@ -64,7 +71,7 @@ export function StackExploreView() {
         )}
         <label>
           הפעולה
-          <select value={operationId} onChange={(e) => setOperationId(e.target.value)}>
+          <select value={operationId} onChange={(e) => pickOperation(e.target.value)}>
             {STACK_GROUPS.map((group) => (
               <optgroup key={group.id} label={group.title}>
                 {STACK_OPERATIONS.filter((o) => o.group === group.id).map((o) => (
