@@ -930,11 +930,168 @@ const split: Operation = {
   },
 }
 
+const merge: Operation = {
+  id: 'merge',
+  title: 'מיזוג שתי שרשראות ממוינות',
+  group: 'two',
+  needsValue: false,
+  needsSorted: true,
+  needsSecond: true,
+  code: {
+    unit4: [
+      { key: 'init', text: 'Node<Integer> head = null, last = null;' },
+      { key: 'while', text: 'while (lst1 != null || lst2 != null) {' },
+      { key: 'v', text: '    int v;' },
+      { key: 'check', text: '    if (lst2 == null || (lst1 != null && lst1.getValue() <= lst2.getValue())) {' },
+      { key: 'take1', text: '        v = lst1.getValue();' },
+      { key: 'move1', text: '        lst1 = lst1.getNext();' },
+      { key: 'else', text: '    } else {' },
+      { key: 'take2', text: '        v = lst2.getValue();' },
+      { key: 'move2', text: '        lst2 = lst2.getNext();' },
+      { key: 'close1', text: '    }' },
+      { key: 'new', text: '    Node<Integer> n = new Node<>(v);' },
+      { key: 'head', text: '    if (head == null) head = n;' },
+      { key: 'link', text: '    else last.setNext(n);' },
+      { key: 'last', text: '    last = n;' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return head;' },
+    ],
+  },
+  run(values, _x, _k, second = []) {
+    const t = new Tracer(values, { second })
+    t.step('start', 'שתי שרשראות ממוינות. נבנה שרשרת חדשה וממוינת עם כל הערכים משתיהן.')
+    t.pointers.head = null
+    t.pointers.last = null
+    t.step('init', 'head יהיה ראש השרשרת החדשה, ו־last הסוף שלה. בינתיים היא ריקה.')
+    while (t.pointers.lst1 !== null || t.pointers.lst2 !== null) {
+      t.step('while', 'לפחות באחת השרשראות נשארו ערכים.')
+      let v: number
+      const a = t.pointers.lst1 === null ? null : t.getValue(t.pointers.lst1)
+      const b = t.pointers.lst2 === null ? null : t.getValue(t.pointers.lst2)
+      if (b === null || (a !== null && a <= b)) {
+        t.step('check', b === null ? 'lst2 נגמרה: לוקחים מ־lst1.' : `${a} לא גדול מ־${b}: לוקחים מ־lst1.`)
+        v = a!
+        t.values.v = v
+        t.step('take1', `v = ${v}.`)
+        t.pointers.lst1 = t.getNext(t.pointers.lst1)
+        t.step('move1', 'lst1 מתקדם. הצומת שלקחנו נשאר במקומו: את השרשרת המקורית לא משנים.')
+      } else {
+        t.step('else', a === null ? 'lst1 נגמרה: לוקחים מ־lst2.' : `${b} קטן מ־${a}: לוקחים מ־lst2.`)
+        v = b
+        t.values.v = v
+        t.step('take2', `v = ${v}.`)
+        t.pointers.lst2 = t.getNext(t.pointers.lst2)
+        t.step('move2', 'lst2 מתקדם.')
+      }
+      t.pointers.n = t.newNode(v)
+      t.step('new', `נוצר צומת חדש עם ${v}.`)
+      if (t.pointers.head === null) {
+        t.pointers.head = t.pointers.n
+        t.step('head', 'head היה null: זה הצומת הראשון בשרשרת החדשה.')
+      } else {
+        t.setNext(t.pointers.last, t.pointers.n)
+        t.step('link', 'הסוף של השרשרת החדשה מצביע לצומת החדש.')
+      }
+      t.pointers.last = t.pointers.n
+      t.step('last', 'last מתקדם לצומת החדש.')
+    }
+    delete t.values.v
+    t.pointers.n = null
+    t.step('while', 'שתי השרשראות נגמרו.')
+    t.step('return', 'הפעולה מחזירה את head: שרשרת חדשה, ממוינת, עם כל הערכים.')
+    return t.steps
+  },
+}
+
+const concat: Operation = {
+  id: 'concat',
+  title: 'חיבור שרשרת לסוף של אחרת',
+  group: 'two',
+  needsValue: false,
+  needsSecond: true,
+  code: {
+    unit4: [
+      { key: 'empty', text: 'if (lst1 == null) return lst2;' },
+      { key: 'pos', text: 'Node<Integer> pos = lst1;' },
+      { key: 'while', text: 'while (pos.hasNext())' },
+      { key: 'move', text: '    pos = pos.getNext();' },
+      { key: 'link', text: 'pos.setNext(lst2);' },
+      { key: 'return', text: 'return lst1;' },
+    ],
+  },
+  run(values, _x, _k, second = []) {
+    const t = new Tracer(values, { second })
+    t.step('start', 'נחבר את lst2 לסוף של lst1. לא יוצרים צמתים חדשים: רק חץ אחד משתנה.')
+    if (t.pointers.lst1 === null) {
+      t.step('empty', 'lst1 ריקה: התוצאה היא פשוט lst2.')
+      return t.steps
+    }
+    t.step('empty', 'lst1 לא ריקה.')
+    t.pointers.pos = t.pointers.lst1
+    t.step('pos', 'pos מתחיל בראש lst1. מחפשים את האחרון שלה.')
+    while (t.hasNext(t.pointers.pos)) {
+      t.step('while', `ל־${t.getValue(t.pointers.pos)} יש צומת אחריו: ממשיכים.`)
+      t.pointers.pos = t.getNext(t.pointers.pos)
+      t.step('move', `pos עבר ל־${t.getValue(t.pointers.pos)}.`)
+    }
+    t.step('while', `${t.getValue(t.pointers.pos)} הוא האחרון ב־lst1.`)
+    t.setNext(t.pointers.pos, t.pointers.lst2)
+    t.step('link', t.pointers.lst2 === null ? 'האחרון מצביע ל־lst2, שהיא null: שום דבר לא השתנה.' : 'האחרון של lst1 מצביע עכשיו לראש של lst2. זו שרשרת אחת ארוכה.')
+    t.step('return', 'מחזירים את lst1: הראש של השרשרת המחוברת.')
+    return t.steps
+  },
+}
+
+const equals: Operation = {
+  id: 'equals',
+  title: 'האם שתי שרשראות שוות',
+  group: 'two',
+  needsValue: false,
+  needsSecond: true,
+  code: {
+    unit4: [
+      { key: 'while', text: 'while (lst1 != null && lst2 != null) {' },
+      { key: 'check', text: '    if (lst1.getValue() != lst2.getValue())' },
+      { key: 'no', text: '        return false;' },
+      { key: 'move1', text: '    lst1 = lst1.getNext();' },
+      { key: 'move2', text: '    lst2 = lst2.getNext();' },
+      { key: 'close', text: '}' },
+      { key: 'return', text: 'return lst1 == null && lst2 == null;' },
+    ],
+  },
+  run(values, _x, _k, second = []) {
+    const t = new Tracer(values, { second })
+    t.step('start', 'נבדוק אם בשתי השרשראות אותם ערכים, באותו סדר, ובאותו אורך.')
+    while (t.pointers.lst1 !== null && t.pointers.lst2 !== null) {
+      const a = t.getValue(t.pointers.lst1)
+      const b = t.getValue(t.pointers.lst2)
+      t.step('while', `בשתיהן יש עוד צומת: משווים את ${a} ל־${b}.`)
+      if (a !== b) {
+        t.step('check', `${a} שונה מ־${b}.`)
+        t.step('no', 'הפעולה מחזירה false.')
+        return t.steps
+      }
+      t.step('check', `${a} שווה ל־${b}.`)
+      t.pointers.lst1 = t.getNext(t.pointers.lst1)
+      t.step('move1', 'lst1 מתקדם.')
+      t.pointers.lst2 = t.getNext(t.pointers.lst2)
+      t.step('move2', 'lst2 מתקדם.')
+    }
+    const same = t.pointers.lst1 === null && t.pointers.lst2 === null
+    t.step('while', 'אחת השרשראות נגמרה.')
+    t.step('return', same
+      ? 'שתיהן נגמרו ביחד: הן שוות. הפעולה מחזירה true.'
+      : 'רק אחת נגמרה: אחת ארוכה מהשנייה. הפעולה מחזירה false.')
+    return t.steps
+  },
+}
+
 export const OPERATION_GROUPS: { id: Operation['group']; title: string }[] = [
   { id: 'insert', title: 'הכנסה' },
   { id: 'delete', title: 'מחיקה' },
   { id: 'walk', title: 'מעבר וחישוב' },
   { id: 'reshape', title: 'שינוי מבנה' },
+  { id: 'two', title: 'שתי שרשראות' },
 ]
 
 export const OPERATIONS: Operation[] = [
@@ -942,4 +1099,5 @@ export const OPERATIONS: Operation[] = [
   deleteValue, deleteAll, deleteFirst, deleteLast, removeDuplicates,
   count, sum, countX, contains, max, isSortedOp, middle,
   reverse, copy, sort, split,
+  merge, concat, equals,
 ]

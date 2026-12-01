@@ -15,14 +15,27 @@ export class Tracer {
   /**
    * Builds the starting chain and points `lst` at it.
    * callerKeepsHead: `lst` is a parameter (as in a question), so the caller still holds the head.
+   * second: two chains (merge, concat, equals). Then they're `lst1` and `lst2`, both parameters,
+   * so the caller holds both heads even when the method moves lst1 and lst2 forward.
    */
-  constructor(values: number[], options: { callerKeepsHead?: boolean } = {}) {
+  constructor(values: number[], options: { callerKeepsHead?: boolean; second?: number[] } = {}) {
+    if (options.second) {
+      this.pointers.lst1 = this.build(values)
+      this.pointers.lst2 = this.build(options.second)
+      this.hidden.caller1 = this.pointers.lst1
+      this.hidden.caller2 = this.pointers.lst2
+      return
+    }
+    this.pointers.lst = this.build(values)
+    if (options.callerKeepsHead) this.hidden.caller = this.pointers.lst
+  }
+
+  private build(values: number[]): NodeId | null {
     let head: NodeId | null = null
     for (let i = values.length - 1; i >= 0; i--) {
       head = this.newNode(values[i], head)
     }
-    this.pointers.lst = head
-    if (options.callerKeepsHead) this.hidden.caller = head
+    return head
   }
 
   newNode(value: number, next: NodeId | null = null): NodeId {

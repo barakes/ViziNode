@@ -46,6 +46,34 @@ export function layoutOrder(trace: Snapshot[]): NodeId[] {
   return [...order, ...outside]
 }
 
+/** Where a node stands: which row, and which place in the row. */
+export interface Place {
+  row: number
+  col: number
+}
+
+/**
+ * Rows and places for the whole run. One chain: one row (see layoutOrder).
+ * Two chains (lst1 and lst2): each in its own row, and nodes made during the run in a row under them,
+ * in the order of the chain they end up in.
+ */
+export function layout(trace: Snapshot[]): Map<NodeId, Place> {
+  const first = trace[0]
+  if (!('lst2' in first.pointers)) {
+    return new Map(layoutOrder(trace).map((id, col) => [id, { row: 0, col }]))
+  }
+  const last = trace[trace.length - 1]
+  const rows = [chainIds(first, first.pointers.lst1), chainIds(first, first.pointers.lst2)]
+  const known = new Set(rows.flat())
+  const newChains = [...new Set(Object.values(last.pointers).flatMap((head) => chainIds(last, head)))]
+  const rank = (id: NodeId) => (newChains.includes(id) ? newChains.indexOf(id) : newChains.length)
+  const everyId = [...new Set(trace.flatMap((s) => s.nodes.map((n) => n.id)))]
+  rows.push(everyId.filter((id) => !known.has(id)).sort((a, b) => rank(a) - rank(b)))
+  const places = new Map<NodeId, Place>()
+  rows.filter((r) => r.length > 0).forEach((r, row) => r.forEach((id, col) => places.set(id, { row, col })))
+  return places
+}
+
 /** Nodes no variable can reach any more: in Java, the garbage collector will take them. */
 export function unreachable(snapshot: Snapshot): Set<NodeId> {
   const reached = new Set<NodeId>()

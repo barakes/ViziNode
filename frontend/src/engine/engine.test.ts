@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutOrder, unreachable } from './layout'
+import { layout, layoutOrder, unreachable } from './layout'
 import { OPERATIONS } from './operations'
 import { isSorted } from './parse'
 import { isCorrect, QUESTIONS } from './questions'
@@ -105,6 +105,28 @@ describe('the operations end with the right chain', () => {
     expect(finalChain([last])).toEqual([3, 4, -7, 8, 0, 5])
   })
 
+  it('merge two sorted chains into a new one', () => {
+    const last = op('merge').run([2, 5, 9], 0, 0, [1, 5, 6, 12]).at(-1)!
+    expect(chainValues(last, last.pointers.head)).toEqual([1, 2, 5, 5, 6, 9, 12])
+    expect(chainValues(last, last.hidden.caller1)).toEqual([2, 5, 9])
+    expect(chainValues(last, last.hidden.caller2)).toEqual([1, 5, 6, 12])
+    const empty = op('merge').run([], 0, 0, [3]).at(-1)!
+    expect(chainValues(empty, empty.pointers.head)).toEqual([3])
+  })
+
+  it('concat', () => {
+    const last = op('concat').run([3, 7], 0, 0, [1, 4]).at(-1)!
+    expect(chainValues(last, last.pointers.lst1)).toEqual([3, 7, 1, 4])
+    expect(op('concat').run([], 0, 0, [1, 4]).at(-1)!.note).toContain('lst2')
+  })
+
+  it('equals', () => {
+    expect(op('equals').run([3, 7], 0, 0, [3, 7]).at(-1)!.note).toContain('true')
+    expect(op('equals').run([3, 7], 0, 0, [3, 8]).at(-1)!.note).toContain('false')
+    expect(op('equals').run([3, 7], 0, 0, [3, 7, 1]).at(-1)!.note).toContain('false')
+    expect(op('equals').run([], 0, 0, []).at(-1)!.note).toContain('true')
+  })
+
   it('reverse', () => {
     expect(finalChain(op('reverse').run([3, 7, 2, 5], 0))).toEqual([5, 2, 7, 3])
     expect(finalChain(op('reverse').run([1], 0))).toEqual([1])
@@ -115,8 +137,8 @@ describe('the operations end with the right chain', () => {
 describe('every step makes sense on screen', () => {
   for (const operation of OPERATIONS) {
     it(`${operation.id}: starts with the chain as given, and every step names a line of its code`, () => {
-      const trace = operation.run([3, 7, 2], 4, 1)
-      expect(chainValues(trace[0], trace[0].pointers.lst)).toEqual([3, 7, 2])
+      const trace = operation.run([3, 7, 2], 4, 1, operation.needsSecond ? [2, 5] : undefined)
+      expect(chainValues(trace[0], trace[0].pointers[operation.needsSecond ? 'lst1' : 'lst'])).toEqual([3, 7, 2])
       const keys = new Set(operation.code.unit4.map((l) => l.key))
       for (const step of trace.slice(1)) {
         expect(keys.has(step.line), `${operation.id}: no line "${step.line}"`).toBe(true)
@@ -155,6 +177,19 @@ describe('layout', () => {
     const trace = op('split').run([3, 4, 7, 8], 0)
     const byId = new Map(trace.at(-1)!.nodes.map((n) => [n.id, n.value]))
     expect(layoutOrder(trace).map((id) => byId.get(id))).toEqual([3, 4, 7, 8, 4, 8, 3, 7])
+  })
+
+  it('two chains stand in two rows, and a merged chain in a third', () => {
+    const trace = op('merge').run([2, 5], 0, 0, [1, 6])
+    const places = layout(trace)
+    const byValueRow = trace.at(-1)!.nodes.map((n) => [n.value, places.get(n.id)!.row])
+    expect(byValueRow).toEqual([[5, 0], [2, 0], [6, 1], [1, 1], [1, 2], [2, 2], [5, 2], [6, 2]])
+    expect(unreachable(trace.at(-1)!).size).toBe(0)
+  })
+
+  it('one chain stays in one row', () => {
+    const places = layout(op('split').run([3, 4], 0))
+    expect([...places.values()].every((p) => p.row === 0)).toBe(true)
   })
 
   it('removed duplicates are unreachable', () => {

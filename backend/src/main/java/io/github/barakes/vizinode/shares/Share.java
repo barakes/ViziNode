@@ -7,7 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** A shared example: a chain, an operation and its x (and k, for a place), behind a short code. */
+/** A shared example: a chain, an operation and its x (and k, for a place, and a second chain), behind a short code. */
 @Entity
 @Table(name = "shares")
 public class Share {
@@ -26,6 +26,10 @@ public class Share {
 
     private Integer k;
 
+    /** null when the operation works on one chain. */
+    @Column(length = 100)
+    private String chain2;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -33,12 +37,13 @@ public class Share {
         // for JPA
     }
 
-    public Share(String code, String operationId, String chain, Integer x, Integer k, Instant createdAt) {
+    public Share(String code, String operationId, String chain, Integer x, Integer k, String chain2, Instant createdAt) {
         this.code = code;
         this.operationId = operationId;
         this.chain = chain;
         this.x = x;
         this.k = k;
+        this.chain2 = chain2;
         this.createdAt = createdAt;
     }
 
@@ -60,5 +65,9 @@ public class Share {
 
     public Integer getK() {
         return k;
+    }
+
+    public String getChain2() {
+        return chain2;
     }
 }

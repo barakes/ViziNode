@@ -13,6 +13,7 @@ export function ExploreView() {
   const [operationId, setOperationId] = useState(OPERATIONS[0].id)
   const [xText, setXText] = useState('4')
   const [kText, setKText] = useState('1')
+  const [secondText, setSecondText] = useState('1, 4, 6')
   const [trace, setTrace] = useState<Snapshot[] | null>(null)
   const [error, setError] = useState('')
   const [shareState, setShareState] = useState<'idle' | 'saving' | 'failed'>('idle')
@@ -35,7 +36,8 @@ export function ExploreView() {
         setChainText(example.chain.join(', '))
         if (example.x !== null) setXText(String(example.x))
         if (example.k != null) setKText(String(example.k))
-        setTrace(shared.run(example.chain, example.x ?? 0, example.k ?? 0))
+        if (example.chain2 != null) setSecondText(example.chain2.join(', '))
+        setTrace(shared.run(example.chain, example.x ?? 0, example.k ?? 0, example.chain2 ?? undefined))
       })
       .catch(() => setError('לא הצלחנו לטעון את הדוגמה מהקישור.'))
       .finally(() => setLoadingShared(false))
@@ -51,6 +53,7 @@ export function ExploreView() {
         chain: values,
         x: operation.needsValue ? Number(xText) : null,
         k: operation.needsK ? Number(kText) : null,
+        chain2: operation.needsSecond ? (parseChain(secondText) as number[]) : null,
       })
       setShareLink(`${location.origin}${location.pathname}?s=${code}`)
       setShareState('idle')
@@ -76,12 +79,19 @@ export function ExploreView() {
       setError(values)
       return
     }
+    const second = operation.needsSecond ? parseChain(secondText) : undefined
+    if (typeof second === 'string') {
+      setError('בשרשרת השנייה: ' + second)
+      return
+    }
     if (operation.needsNodes && values.length === 0) {
       setError('הפעולה הזו צריכה שרשרת עם צומת אחד לפחות.')
       return
     }
-    if (operation.needsSorted && !isSorted(values)) {
-      setError('הפעולה הזו עובדת על שרשרת ממוינת מהקטן לגדול, למשל: 2, 5, 9, 12')
+    if (operation.needsSorted && (!isSorted(values) || (second && !isSorted(second)))) {
+      setError(second
+        ? 'הפעולה הזו עובדת על שתי שרשראות ממוינות מהקטן לגדול, למשל: 2, 5, 9 ו־1, 4, 6'
+        : 'הפעולה הזו עובדת על שרשרת ממוינת מהקטן לגדול, למשל: 2, 5, 9, 12')
       return
     }
     const x = Number(xText)
@@ -95,16 +105,22 @@ export function ExploreView() {
       return
     }
     setError('')
-    setTrace(operation.run(values, x, k))
+    setTrace(operation.run(values, x, k, second))
   }
 
   return (
     <>
       <section className="setup" aria-label="הגדרות">
         <label>
-          השרשרת
+          {operation.needsSecond ? 'lst1' : 'השרשרת'}
           <input className="ltr" value={chainText} onChange={(e) => setChainText(e.target.value)} placeholder="3, 7, 2" />
         </label>
+        {operation.needsSecond && (
+          <label>
+            lst2
+            <input className="ltr" value={secondText} onChange={(e) => setSecondText(e.target.value)} placeholder="1, 4, 6" />
+          </label>
+        )}
         <label>
           הפעולה
           <select value={operationId} onChange={(e) => setOperationId(e.target.value)}>

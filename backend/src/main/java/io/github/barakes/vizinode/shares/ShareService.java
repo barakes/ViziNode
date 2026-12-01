@@ -24,8 +24,11 @@ public class ShareService {
     private static final Pattern OPERATION_ID = Pattern.compile("[A-Za-z]{1,40}");
     private static final Pattern CODE = Pattern.compile("[A-Za-z0-9]{1,12}");
 
-    /** k is a place in the chain (insert after the k-th node), only for the operations that need one. */
-    public record Example(String operationId, List<Integer> chain, Integer x, Integer k) {
+    /**
+     * k is a place in the chain (insert after the k-th node), and chain2 a second chain (merge, concat, equals),
+     * only for the operations that need them.
+     */
+    public record Example(String operationId, List<Integer> chain, Integer x, Integer k, List<Integer> chain2) {
     }
 
     private final ShareRepository shares;
@@ -40,13 +43,14 @@ public class ShareService {
     @Transactional
     public String create(Example example) {
         check(example);
-        String chain = example.chain().stream().map(String::valueOf).collect(Collectors.joining(","));
+        String chain = asText(example.chain());
+        String chain2 = example.chain2() == null ? null : asText(example.chain2());
         // 57^8 possible codes: a repeat is practically impossible, but checked anyway.
         String code;
         do {
             code = newCode();
         } while (shares.existsById(code));
-        shares.save(new Share(code, example.operationId(), chain, example.x(), example.k(), clock.instant()));
+        shares.save(new Share(code, example.operationId(), chain, example.x(), example.k(), chain2, clock.instant()));
         return code;
     }
 
@@ -56,9 +60,8 @@ public class ShareService {
             return Optional.empty();
         }
         return shares.findById(code).map(share -> new Example(share.getOperationId(),
-                share.getChain().isEmpty() ? List.of()
-                        : Arrays.stream(share.getChain().split(",")).map(Integer::valueOf).toList(),
-                share.getX(), share.getK()));
+                asList(share.getChain()), share.getX(), share.getK(),
+                share.getChain2() == null ? null : asList(share.getChain2())));
     }
 
     private static void check(Example example) {
@@ -66,8 +69,7 @@ public class ShareService {
             throw new BadRequestException("Not an operation");
         }
         List<Integer> chain = example.chain();
-        if (chain == null || chain.size() > MAX_NODES
-                || chain.stream().anyMatch(v -> v == null || Math.abs(v) > MAX_VALUE)) {
+        if (!drawable(chain) || (example.chain2() != null && !drawable(example.chain2()))) {
             throw new BadRequestException("A chain is up to 8 whole numbers between -999 and 999");
         }
         if (example.x() != null && Math.abs(example.x()) > MAX_VALUE) {
@@ -76,6 +78,21 @@ public class ShareService {
         if (example.k() != null && (example.k() < 0 || example.k() > chain.size())) {
             throw new BadRequestException("k is a place in the chain: between 0 and its length");
         }
+    }
+
+    private static boolean drawable(List<Integer> chain) {
+        return chain != null && chain.size() <= MAX_NODES
+                && chain.stream().allMatch(v -> v != null && Math.abs(v) <= MAX_VALUE);
+    }
+
+    /** [3,7,2] -> "3,7,2" */
+    private static String asText(List<Integer> chain) {
+        return chain.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    /** "3,7,2" -> [3,7,2], and "" -> [] */
+    private static List<Integer> asList(String chain) {
+        return chain.isEmpty() ? List.of() : Arrays.stream(chain.split(",")).map(Integer::valueOf).toList();
     }
 
     private String newCode() {

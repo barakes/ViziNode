@@ -35,7 +35,7 @@ export interface CodeLine {
 }
 
 /** The groups the operations are listed under. */
-export type OperationGroup = 'insert' | 'delete' | 'walk' | 'reshape'
+export type OperationGroup = 'insert' | 'delete' | 'walk' | 'reshape' | 'two'
 
 export interface Operation {
   id: string
@@ -49,6 +49,8 @@ export interface Operation {
   needsK?: boolean
   /** Does it need at least one node (the biggest value, the middle)? */
   needsNodes?: boolean
+  /** Does it work on two chains (merge, concat, equals)? Then they're lst1 and lst2. */
+  needsSecond?: boolean
   code: Record<CodeStyle, CodeLine[]>
-  run: (values: number[], x: number, k?: number) => Snapshot[]
+  run: (values: number[], x: number, k?: number, second?: number[]) => Snapshot[]
 }
